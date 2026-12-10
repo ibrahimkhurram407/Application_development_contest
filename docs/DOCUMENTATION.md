@@ -113,7 +113,7 @@ Register / edit, toggle availability, see "Can donate in N days" rings, badges (
 Shown as an animated ring with reasons, e.g. *Exact blood group match · 1.8 km away · Never donated before · Critical urgency boost*. Each card has **WhatsApp** (pre-filled emergency message, Pakistani numbers converted to +92) and **Call** buttons.
 
 ### 2.9 Live map
-Live Map page: open requests as pulsing red pins (bigger when Critical), ready donors as blood-group pins. On a request page, dashed lines connect the hospital to its top matches. Uses Leaflet with OpenStreetMap/CARTO tiles and built-in coordinates for city areas (Lahore, Karachi, Islamabad, Rawalpindi, Faisalabad), so no paid geocoding is needed.
+Live Map page: open requests as pulsing red pins (bigger when Critical), ready donors as blood-group pins. On a request page, dashed lines connect the hospital to its top matches. Uses Leaflet with free OpenStreetMap tiles (no API key; dark mode is a CSS filter) and built-in coordinates for city areas (Lahore, Karachi, Islamabad, Rawalpindi, Faisalabad), so no paid geocoding is needed.
 
 ### 2.10 Responsive design, roles and themes
 ![Mobile](../client/public/gifs/08-mobile.gif)

@@ -19,8 +19,9 @@ export default function MapView({ requests = [], donors = [], focus, height = 52
   return (
     <div className="glass overflow-hidden rounded-2xl" style={{ height }}>
       <MapContainer center={[31.52, 74.35]} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
-        <TileLayer attribution='&copy; OpenStreetMap &copy; CARTO'
-          url={dark ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'} />
+        {/* Standard OpenStreetMap tiles: free, no API key. Dark mode is done with a CSS filter on the tile layer. */}
+        <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} className={dark ? 'tiles-dark' : ''} />
         <Fit points={pts} />
         {focus && donors.filter((d) => d.lat != null).slice(0, 8).map((d) => (
           <Polyline key={`l${d.id}`} positions={[[focus.lat, focus.lng], [d.lat, d.lng]]} pathOptions={{ color: '#E11D48', weight: 1.5, dashArray: '4 6', opacity: 0.7 }} />

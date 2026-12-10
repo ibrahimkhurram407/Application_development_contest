@@ -57,6 +57,7 @@ select.input option { background: #111827; color: #E8ECF4; }
 }
 @keyframes ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.04); } }
 
+.tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
 .leaflet-container { background: #0B0F1A; border-radius: 1rem; font-family: var(--font-sans); }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #111827; color: #E8ECF4; }
 .pin { display: grid; place-items: center; border-radius: 9999px; font-weight: 700; font-size: 11px; color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.15); }
