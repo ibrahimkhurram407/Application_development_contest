@@ -78,7 +78,7 @@
 </section>
 
 <section class="slide">
-  <div class="kicker">How it works · 3 roles, no login needed</div>
+  <div class="kicker">How it works · 3 roles, each with its own account</div>
   <h2>One flow, three roles</h2>
   <div class="cards">
     <div class="card"><h3 class="red">1 · Hospital posts</h3><p>Blood group, units, hospital, location, urgency (Critical / High / Normal), contact.</p></div>
@@ -86,7 +86,7 @@
     <div class="card"><h3 class="red">3 · Donors respond</h3><p>Accept / decline. The first accept moves the request to <b>Donor Found</b>. Contact by WhatsApp or call in one tap.</p></div>
     <div class="card"><h3 class="red">4 · Fulfilled</h3><p>Status flow Open → Donor Found → Fulfilled (or Cancelled). Donors' counts and 90-day timers update automatically.</p></div>
   </div>
-  <p style="margin-top:3vh">The <b>Admin / Hospital / Donor</b> switch in the top bar changes the navigation and the actions you can take, so judges can try every role without accounts.</p>
+  <p style="margin-top:3vh">Everyone <b>signs in</b>. Donors and hospitals can <b>sign up</b> themselves. Admins see everything, hospitals manage only their own requests, donors respond only for themselves; the server enforces it (401 / 403). One-click demo accounts are on the sign-in page.</p>
 </section>
 
 <section class="slide"><div class="two">
@@ -227,9 +227,9 @@
       <li>Sidebar on desktop, animated <b>bottom tab bar</b> on phones.</li>
       <li>Page transitions, skeleton loaders, empty states, toasts for every action.</li>
       <li><b>Dark / light theme</b>, alert sound toggle, keyboard-accessible controls, <b>reduced-motion</b> support.</li>
-      <li>Role switch: Admin, Hospital and Donor each see the right navigation and actions.</li>
+      <li>Sign-in and sign-up pages with an animated brand panel; each role sees its own navigation and actions.</li>
     </ul>
-    <div class="media" style="margin-top:2vh"><img loading="lazy" src="/gifs/09-light-theme-and-roles.gif" alt="Theme and roles"></div>
+    <div class="media" style="margin-top:2vh"><img loading="lazy" src="/gifs/09-login-and-roles.gif" alt="Sign in as each role"></div>
   </div>
 </div></section>
 
@@ -247,10 +247,10 @@
 
 <section class="slide">
   <div class="kicker">Quality</div>
-  <h2>134 tests &amp; CI/CD</h2>
+  <h2>150 tests &amp; CI/CD</h2>
   <div class="cards">
     <div class="card"><h3>Unit tests</h3><p>All 64 blood-group pairs, 90-day eligibility, badges, status transitions, validation, match score, distance, WhatsApp message.</p></div>
-    <div class="card"><h3>API tests</h3><p>Supertest on an in-memory DB: register, duplicates, search ranking, full request flow, stats, seeding.</p></div>
+    <div class="card"><h3>API tests</h3><p>Supertest on an in-memory DB: register, duplicates, search ranking, full request flow, stats, seeding, sign-in, sessions and role permissions.</p></div>
     <div class="card"><h3>Component tests</h3><p>Testing Library: status stepper, compatibility web lines, form validation.</p></div>
     <div class="card"><h3>Pipeline</h3><p>GitHub Actions: <b>test + coverage → build → rsync release → health check</b>. Auto-rollback if the new release fails.</p></div>
   </div>
@@ -259,7 +259,7 @@
 <section class="slide">
   <div class="kicker">Thank you</div>
   <h1>Try it live<br><span class="red">lifeline.koro.club</span></h1>
-  <p style="margin-top:3vh">1. Switch to <b>Admin</b> and press <b>Load demo data</b>. 2. Open <b>Find Donors</b> and pick a blood group. 3. As <b>Hospital</b>, post a Critical request in another tab and watch the alert arrive live. 4. Open the request, log a donor's acceptance, then mark it Fulfilled.</p>
+  <p style="margin-top:3vh">Sign in with the demo buttons: <b>admin@lifeline.pk</b> / admin123, <b>services@lifeline.pk</b> / hospital123, <b>donor@lifeline.pk</b> / donor123. Post a Critical request as the hospital, watch the alert arrive live in the admin window, accept it as the donor, then mark it Fulfilled.</p>
   <p class="mono" style="margin-top:2vh;font-size:14px;color:var(--mute)">Documentation: docs/DOCUMENTATION.md in the repository</p>
 </section>
 

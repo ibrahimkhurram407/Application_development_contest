@@ -4,7 +4,13 @@ Live: **https://lifeline.koro.club**
 
 Lifeline connects **donors**, **hospitals** and **admins**. Hospitals post emergency blood requests by urgency; Lifeline finds donors whose blood group is **compatible**, who are **available** and **eligible** (90 days since last donation), ranks them by a **smart match score**, and updates every open screen **live**.
 
-No login is needed: use the **Admin / Hospital / Donor** role switch in the top bar.
+Everyone signs in. **Admins** see everything, **hospitals** post and manage their own requests, and **donors** keep their profile current and respond. New donors and hospitals can sign up themselves, and the sign-in page has one-click demo accounts:
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@lifeline.pk | admin123 |
+| Hospital | services@lifeline.pk (also mayo@, jinnah@) | hospital123 |
+| Donor | donor@lifeline.pk | donor123 |
 
 ## Features
 
@@ -17,6 +23,7 @@ No login is needed: use the **Admin / Hospital / Donor** role switch in the top 
 | Search with compatibility | Correct red-cell compatibility table (O- universal donor, AB+ universal recipient), filters by city/area, only available + eligible donors | Find Donors page, `GET /api/search` |
 | Request status flow | Open → Donor Found → Fulfilled, or Cancelled. Illegal moves rejected (400). | Request detail, `PATCH /api/requests/:id/status` |
 | Donor responses | Donors accept/decline; first accept moves request to Donor Found; incompatible/ineligible donors are rejected | `POST /api/requests/:id/responses` |
+| Accounts & roles | Sign in / sign up for donors and hospitals, httpOnly session cookie, scrypt-hashed passwords, role-based permissions on every API action | Login page, `/api/auth/*` |
 | Admin dashboard | Total donors, ready donors, availability by blood group, total requests, fulfilled vs pending | Dashboard, `GET /api/stats` |
 | Validation | Server-side + inline client-side field errors (phone format, units 1-10, valid group, no future dates, duplicates) | `server/lib/validation.js` |
 
@@ -35,7 +42,7 @@ No login is needed: use the **Admin / Hospital / Donor** role switch in the top 
 ## Tech stack
 - Frontend: React 19, Vite, Tailwind CSS 4, Framer Motion, TanStack Query, React Router, Leaflet, Lucide icons
 - Backend: Node.js 22, Express 5, SQLite (built-in `node:sqlite`), Server-Sent Events
-- Tests: Vitest, Supertest, Testing Library (134 tests)
+- Tests: Vitest, Supertest, Testing Library (150 tests)
 - CI/CD: GitHub Actions (tests + build) → rsync release to VPS over SSH → atomic symlink switch with auto-rollback; systemd + Apache reverse proxy + Let's Encrypt HTTPS
 
 ## Run locally

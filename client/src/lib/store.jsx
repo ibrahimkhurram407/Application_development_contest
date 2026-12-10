@@ -1,14 +1,19 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
+import { api } from './api.js';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 
 export const ROLES = {
   admin: { label: 'Admin', hint: 'Full control & analytics' },
-  hospital: { label: 'Hospital', hint: 'Post and manage requests' },
-  donor: { label: 'Donor', hint: 'Register and respond' },
+  hospital: { label: 'Hospital', hint: 'Post and manage your requests' },
+  donor: { label: 'Donor', hint: 'Keep your profile current and respond to emergencies' },
 };
+
+/** Can the signed-in user change this request's status / log responses? */
+export const ownsRequest = (user, r) => !!user && (user.role === 'admin' || (user.role === 'hospital' && (r.created_by === user.id || r.hospital === user.hospital)));
+export const canEditDonor = (user, d) => !!user && (user.role !== 'donor' || user.donor_id === d.id);
 
 function beep() {
   try {
@@ -26,18 +31,24 @@ function beep() {
 
 export function AppProvider({ children }) {
   const qc = useQueryClient();
-  const [role, setRole] = useState(() => localStorage.getItem('role') || 'admin');
+  const meQ = useQuery({ queryKey: ['me'], queryFn: () => api('/auth/me').then((r) => r.user), staleTime: 60000, retry: false });
+  const user = meQ.data || null;
+  const role = user?.role || null;
+  const donorId = user?.donor_id || null;
+  const resetData = useCallback((u) => {
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'meta' && q.queryKey[0] !== 'demo-accounts' });
+    qc.setQueryData(['me'], u);
+  }, [qc]);
+  const logout = useCallback(async () => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); resetData(null); }, [resetData]);
+  const signedIn = useCallback((u) => resetData(u), [resetData]);
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
-  const [donorId, setDonorId] = useState(() => Number(localStorage.getItem('donorId')) || null);
   const [toasts, setToasts] = useState([]);
   const [live, setLive] = useState(false);
   const [sound, setSound] = useState(() => localStorage.getItem('sound') !== 'off');
   const soundRef = useRef(sound);
   soundRef.current = sound;
 
-  useEffect(() => { localStorage.setItem('role', role); }, [role]);
   useEffect(() => { localStorage.setItem('sound', sound ? 'on' : 'off'); }, [sound]);
-  useEffect(() => { donorId ? localStorage.setItem('donorId', donorId) : localStorage.removeItem('donorId'); }, [donorId]);
   useEffect(() => {
     localStorage.setItem('theme', theme);
     document.documentElement.classList.toggle('light', theme === 'light');
@@ -52,7 +63,7 @@ export function AppProvider({ children }) {
 
   // Live updates over Server-Sent Events
   useEffect(() => {
-    if (typeof EventSource === 'undefined') return;
+    if (typeof EventSource === 'undefined' || !user) return;
     const es = new EventSource('/api/events');
     const refresh = () => qc.invalidateQueries();
     es.onopen = () => setLive(true);
@@ -76,10 +87,10 @@ export function AppProvider({ children }) {
     es.addEventListener('donor', refresh);
     es.addEventListener('reset', refresh);
     return () => es.close();
-  }, [qc, toast]);
+  }, [qc, toast, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Ctx.Provider value={{ role, setRole, theme, setTheme, toast, toasts, dismiss, live, sound, setSound, donorId, setDonorId }}>
+    <Ctx.Provider value={{ user, role, authLoading: meQ.isLoading, logout, signedIn, theme, setTheme, toast, toasts, dismiss, live, sound, setSound, donorId }}>
       {children}
     </Ctx.Provider>
   );

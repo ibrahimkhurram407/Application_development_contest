@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { AUTH_SCHEMA } from './auth.js';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS donors (
@@ -37,5 +38,10 @@ export function openDb(file = process.env.DB_FILE || 'data/lifeline.db') {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
   db.exec(SCHEMA);
+  db.exec(AUTH_SCHEMA);
+  // migration: who created a request
+  if (!db.prepare('PRAGMA table_info(requests)').all().some((c) => c.name === 'created_by')) {
+    db.exec('ALTER TABLE requests ADD COLUMN created_by INTEGER REFERENCES users(id) ON DELETE SET NULL');
+  }
   return db;
 }

@@ -5,10 +5,18 @@
 Lifeline is a Smart Blood Donor & Emergency Management System. Hospitals post emergency blood requests, Lifeline finds compatible, available and eligible donors nearby, ranks them, and keeps every screen updated live.
 
 > **Judges' quick tour (2 minutes)**
-> 1. Top bar → **Admin** → **Load demo data**.
+> Demo accounts (also one-click buttons on the sign-in page):
+>
+> | Role | Email | Password |
+> |---|---|---|
+> | Admin | admin@lifeline.pk | admin123 |
+> | Hospital | services@lifeline.pk (also mayo@, jinnah@) | hospital123 |
+> | Donor | donor@lifeline.pk | donor123 |
+>
+> 1. Sign in as **Admin** → **Load demo data**.
 > 2. **Find Donors** → click different blood groups and watch the compatibility web.
-> 3. Open a second tab, switch to **Hospital**, **New Request**, post a **Critical** request. The first tab gets a live alert.
-> 4. Open the request → **Log: accepted** on a donor (status becomes Donor Found) → **Mark fulfilled**.
+> 3. In an incognito window sign in as **Hospital** → **New Request** → post a **Critical** request. The admin window gets a live alert.
+> 4. In a third window sign in as **Donor**, open the request, press **I can donate** (status becomes Donor Found). As the hospital, press **Mark fulfilled**.
 > 5. **Requests** → **Triage board**, **Live Map**, **Donors** (toggle availability, register yourself).
 
 ---
@@ -21,7 +29,7 @@ Lifeline is a Smart Blood Donor & Emergency Management System. Hospitals post em
 | Donor registration / profile UI | 4 | ✅ Register/edit modal, availability toggle, eligibility ring, badges, search & filters | Donors |
 | Emergency request form | 4 | ✅ Blood group chips, urgency cards, units, hospital, city/area, contact, note, inline validation | New Request |
 | Donor search UI | 5 | ✅ Group + city/area, compatibility web, ranked result cards with reasons | Find Donors |
-| Navigation, responsive, UX | 7 | ✅ Sidebar / mobile tab bar, role switch, transitions, skeletons, empty states, toasts, dark/light, reduced motion | Everywhere |
+| Navigation, responsive, UX | 7 | ✅ Sign-in / sign-up pages, role-based navigation, sidebar / mobile tab bar, transitions, skeletons, empty states, toasts, dark/light, reduced motion | Everywhere |
 | Donor management API | 5 | ✅ CRUD + availability + filters + duplicate check | `/api/donors` |
 | Emergency requests API | 5 | ✅ Create, list (urgency-sorted, filters), detail with matches & responses | `/api/requests` |
 | Search + blood compatibility | 7 | ✅ Full red-cell compatibility table, availability, 90-day eligibility, distance ranking | `/api/search` |
@@ -30,7 +38,7 @@ Lifeline is a Smart Blood Donor & Emergency Management System. Hospitals post em
 | Admin statistics | 2 | ✅ Totals, by blood group, by status, by urgency, lives saved | `/api/stats` |
 
 ### Extras (beyond the brief)
-Live updates (SSE) with critical alert sound · Live map · Smart match score (0-100 with reasons) · One-tap WhatsApp / call · Eligibility countdown + badges + lives-saved · Demo seed button · Triage board · Network-pulse heartbeat · Compatibility web · Broadcast animation · Live emergency ticker · Dark/light theme · CI/CD with auto-rollback · 134 automated tests · Presentation page.
+Accounts with sign-in / sign-up and role permissions · Live updates (SSE) with critical alert sound · Live map · Smart match score (0-100 with reasons) · One-tap WhatsApp / call · Eligibility countdown + badges + lives-saved · Demo seed button · Triage board · Network-pulse heartbeat · Compatibility web · Broadcast animation · Live emergency ticker · Dark/light theme · CI/CD with auto-rollback · 150 automated tests · Presentation page.
 
 ---
 
@@ -108,11 +116,22 @@ Shown as an animated ring with reasons, e.g. *Exact blood group match · 1.8 km 
 Live Map page: open requests as pulsing red pins (bigger when Critical), ready donors as blood-group pins. On a request page, dashed lines connect the hospital to its top matches. Uses Leaflet with OpenStreetMap/CARTO tiles and built-in coordinates for city areas (Lahore, Karachi, Islamabad, Rawalpindi, Faisalabad), so no paid geocoding is needed.
 
 ### 2.10 Responsive design, roles and themes
-![Mobile](../client/public/gifs/08-mobile.gif) ![Theme and roles](../client/public/gifs/09-light-theme-and-roles.gif)
+![Mobile](../client/public/gifs/08-mobile.gif)
 
-- **Admin**: everything, plus demo seed and delete donors.
-- **Hospital**: post and manage requests, log donor responses.
-- **Donor**: register, toggle availability, respond to requests (cannot post requests).
+### 2.11 Sign in, sign up and permissions
+![Login and roles](../client/public/gifs/09-login-and-roles.gif)
+
+- **Sign in** with email and password, or one click on a demo account. **Sign up** as a donor (creates your donor profile) or as a hospital.
+- Passwords are hashed with scrypt and a random salt; the session is an httpOnly, SameSite cookie (Secure over HTTPS) stored in the `sessions` table, valid 7 days. Every API route except health, meta and auth requires a session (401 otherwise).
+
+| Action | Admin | Hospital | Donor |
+|---|---|---|---|
+| View dashboard, requests, search, map, donors | ✅ | ✅ | ✅ |
+| Post a request | ✅ | ✅ (stamped with their hospital) | ❌ 403 |
+| Change a request's status / log donor responses | ✅ | ✅ own requests only | ❌ |
+| Respond to a request | — | — | ✅ for themselves only |
+| Register / edit donors | ✅ | ✅ | ✅ own profile only |
+| Delete donors, load demo data | ✅ | ❌ | ❌ |
 
 ---
 
@@ -151,13 +170,17 @@ Browser (React SPA) ──HTTPS──> Apache (lifeline.koro.club) ──> Expre
 | POST | /api/admin/seed | Load demo data |
 | GET | /api/meta, /api/health | Reference data, health check |
 
-Errors return `{error, fields}` with status 400 (validation), 404 or 409 (duplicate phone).
+| POST | /api/auth/login, /api/auth/logout | Sign in / out (session cookie) |
+| POST | /api/auth/register/donor, /api/auth/register/hospital | Sign up |
+| GET | /api/auth/me | Current user (and donor profile) |
+
+Errors return `{error, fields}` with status 400 (validation), 401 (signed out), 403 (role not allowed), 404 or 409 (duplicate phone/email).
 
 ---
 
 ## 4. Testing
 
-`npm test` runs **134 tests** (Vitest):
+`npm test` runs **150 tests** (Vitest):
 
 | File | What it covers |
 |---|---|
@@ -166,8 +189,9 @@ Errors return `{error, fields}` with status 400 (validation), 404 or 409 (duplic
 | `server/tests/status.test.js` | Every allowed and forbidden status transition |
 | `server/tests/validation.test.js` | Required fields, phone formats, units range, urgency, future dates |
 | `server/tests/matchScore.test.js` | Score parts, ordering, 100 cap, haversine distances, WhatsApp link |
+| `server/tests/auth.test.js` | Password hashing, sessions and cookies, sign-up validation, 401/403 role permissions, donor self-response, reseed keeps staff signed in |
 | `server/tests/api.test.js` | Supertest against an in-memory DB: CRUD, duplicates, search, full request lifecycle, stats, seed |
-| `client/src/components.test.jsx` | Status stepper, compatibility web lines, client form validation |
+| `client/src/components.test.jsx` | Status stepper, compatibility web lines, client form and login validation, permission helpers |
 
 Coverage: `npm run test:coverage`.
 

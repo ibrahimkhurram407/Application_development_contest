@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { lazy, Suspense, useState } from 'react';
 import { ArrowLeft, Phone, MapPin, Clock, CheckCircle2, XCircle, Ban, PartyPopper, HeartHandshake } from 'lucide-react';
 import { api, timeAgo } from '../lib/api.js';
-import { useApp } from '../lib/store.jsx';
+import { useApp, ownsRequest } from '../lib/store.jsx';
 import { Card, Button, UrgencyBadge, StatusPill, StatusStepper, GroupChip, Skeleton, Empty, stagger } from '../components/ui.jsx';
 import DonorCard from '../components/DonorCard.jsx';
 
@@ -23,7 +23,7 @@ function Burst() {
 }
 
 export default function RequestDetail() {
-  const { id } = useParams(); const qc = useQueryClient(); const { role, toast, donorId, setDonorId } = useApp();
+  const { id } = useParams(); const qc = useQueryClient(); const { user, role, toast, donorId } = useApp();
   const [burst, setBurst] = useState(0);
   const q = useQuery({ queryKey: ['request', id], queryFn: () => api(`/requests/${id}`) });
   const onErr = (e) => toast({ kind: 'error', title: e.message });
@@ -41,6 +41,8 @@ export default function RequestDetail() {
   if (q.error) return <Empty title="Request not found" action={<Link to="/requests"><Button variant="ghost">Back</Button></Link>} />;
   const r = q.data; const active = r.status === 'Open' || r.status === 'Donor Found';
   const me = r.matches.find((m) => m.id === donorId);
+  const mine = ownsRequest(user, r);
+  const myResponse = r.responses.find((x) => x.donor_id === donorId);
 
   return (
     <div className="space-y-6">
@@ -62,7 +64,7 @@ export default function RequestDetail() {
           </div>
         </div>
         <div className="mt-6"><StatusStepper status={r.status} /></div>
-        {role !== 'donor' && active && (
+        {mine && active && (
           <div className="mt-5 flex flex-wrap gap-2">
             {r.status === 'Open' && <Button variant="ghost" onClick={() => status.mutate('Donor Found')}><HeartHandshake size={16} />Mark donor found</Button>}
             {r.status === 'Donor Found' && <Button variant="ghost" onClick={() => status.mutate('Open')}>Reopen search</Button>}
@@ -73,14 +75,16 @@ export default function RequestDetail() {
       </Card>
 
       {role === 'donor' && active && (
-        <Card>
-          <h2 className="font-bold">Respond as a donor</h2>
-          <p className="mb-3 text-sm text-mute">Pick yourself from the matched donors to accept or decline this request.</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <select className="input max-w-xs" value={donorId || ''} onChange={(e) => setDonorId(Number(e.target.value) || null)}>
-              <option value="">Select your donor profile…</option>
-              {r.matches.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.blood_group})</option>)}
-            </select>
+        <Card className="flex flex-wrap items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-bold">Can you help, {user.name.split(' ')[0]}?</h2>
+            <p className="text-sm text-mute">
+              {me ? <>You're a match ({me.blood_group} → {r.blood_group}, {me.match.km} km away, score {me.match.score}).{myResponse && <> You answered <b className="text-ink">{myResponse.response}</b>; you can change it.</>}</>
+                : user.donor && !user.donor.eligible ? `You're not eligible right now${user.donor.days_until_eligible ? `: you can donate again in ${user.donor.days_until_eligible} days` : ' (marked unavailable)'}.`
+                : `Your blood group (${user.donor?.blood_group}) can't be given to a ${r.blood_group} patient, or you're too far away.`}
+            </p>
+          </div>
+          <div className="flex gap-2">
             <Button disabled={!me || respond.isPending} onClick={() => respond.mutate({ donorId, response: 'accepted' })}><CheckCircle2 size={16} />I can donate</Button>
             <Button variant="ghost" disabled={!me || respond.isPending} onClick={() => respond.mutate({ donorId, response: 'declined' })}><XCircle size={16} />Can't make it</Button>
           </div>
@@ -101,7 +105,7 @@ export default function RequestDetail() {
           <motion.div variants={stagger} initial="hidden" animate="show" className="grid gap-3 md:grid-cols-2">
             {r.matches.slice(0, 10).map((d) => (
               <DonorCard key={d.id} donor={d}>
-                {role !== 'donor' && (
+                {mine && (
                   <div className="flex gap-2 text-xs">
                     <button className="flex-1 rounded-lg border border-emerald-500/40 py-1.5 text-emerald-300 hover:bg-emerald-500/10" onClick={() => respond.mutate({ donorId: d.id, response: 'accepted' })}>Log: accepted</button>
                     <button className="flex-1 rounded-lg border border-line py-1.5 text-mute hover:bg-panel" onClick={() => respond.mutate({ donorId: d.id, response: 'declined' })}>Log: declined</button>

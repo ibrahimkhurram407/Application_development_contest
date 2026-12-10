@@ -1,4 +1,5 @@
 import { locate } from './lib/geo.js';
+import { createUser } from './auth.js';
 
 const FIRST = ['Ali', 'Ayesha', 'Hamza', 'Fatima', 'Usman', 'Zainab', 'Bilal', 'Maryam', 'Hassan', 'Sana', 'Omar', 'Hira', 'Ahmed', 'Iqra', 'Saad', 'Amna', 'Fahad', 'Noor', 'Zeeshan', 'Mahnoor', 'Talha', 'Rabia', 'Danish', 'Kiran', 'Imran', 'Sadia', 'Haris', 'Anum', 'Waleed', 'Mehwish', 'Junaid', 'Laiba', 'Shahzaib', 'Areeba', 'Kamran', 'Nimra', 'Asad', 'Bushra', 'Faisal', 'Saba'];
 const LAST = ['Khan', 'Ahmed', 'Malik', 'Butt', 'Sheikh', 'Qureshi', 'Raza', 'Chaudhry', 'Mirza', 'Siddiqui'];
@@ -54,5 +55,31 @@ export function seed(db) {
   pick('O+', 2).forEach((id) => resp.run(5, id, 'accepted', hoursAgo(40)));
   pick('AB-', 1).forEach((id) => resp.run(9, id, 'accepted', hoursAgo(1)));
   pick('O-', 1).forEach((id) => resp.run(1, id, 'declined', hoursAgo(0.3)));
+  ensureDemoAccounts(db);
   return { donors: 40, requests: reqs.length };
+}
+
+/** Demo logins shown on the sign-in page. Staff accounts survive a reseed; donor accounts are recreated with the donors. */
+export const DEMO_ACCOUNTS = {
+  admin: { email: 'admin@lifeline.pk', password: 'admin123' },
+  hospital: { email: 'services@lifeline.pk', password: 'hospital123' },
+  donor: { email: 'donor@lifeline.pk', password: 'donor123' },
+};
+
+export function ensureDemoAccounts(db) {
+  const has = (email) => db.prepare('SELECT 1 FROM users WHERE email = ?').get(email);
+  if (!has('admin@lifeline.pk')) createUser(db, { ...DEMO_ACCOUNTS.admin, role: 'admin', name: 'Lifeline Admin' });
+  for (const [email, hospital, city, area] of [
+    ['services@lifeline.pk', 'Services Hospital', 'Lahore', 'Shadman'],
+    ['mayo@lifeline.pk', 'Mayo Hospital', 'Lahore', 'Gulberg'],
+    ['jinnah@lifeline.pk', 'Jinnah Hospital', 'Lahore', 'Iqbal Town'],
+  ]) {
+    if (!has(email)) createUser(db, { email, password: 'hospital123', role: 'hospital', name: `${hospital} Blood Bank`, hospital, city, area, phone: '03214500000' });
+  }
+  // donor demo account: an eligible O- donor (universal donor, matches every request)
+  if (!has('donor@lifeline.pk')) {
+    const d = db.prepare(`SELECT id, name, phone FROM donors WHERE blood_group = 'O-' AND available = 1 AND (last_donation_date IS NULL OR last_donation_date <= date('now','-90 days')) ORDER BY id LIMIT 1`).get()
+      || db.prepare('SELECT id, name, phone FROM donors ORDER BY id LIMIT 1').get();
+    if (d) createUser(db, { ...DEMO_ACCOUNTS.donor, role: 'donor', name: d.name, donor_id: d.id, phone: d.phone });
+  }
 }

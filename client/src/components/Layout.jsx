@@ -1,6 +1,6 @@
 import { NavLink, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LayoutDashboard, Users, Siren, Search, Map, PlusCircle, Sun, Moon, Volume2, VolumeX, X, Droplet } from 'lucide-react';
+import { LayoutDashboard, Users, Siren, Search, Map, PlusCircle, Sun, Moon, Volume2, VolumeX, X, Droplet, LogOut, UserCircle2 } from 'lucide-react';
 import { useApp, ROLES } from '../lib/store.jsx';
 import Ticker from './Ticker.jsx';
 
@@ -23,17 +23,17 @@ function Logo() {
   );
 }
 
-function RoleSwitch() {
-  const { role, setRole } = useApp();
+function UserMenu() {
+  const { user, logout } = useApp();
+  const tone = { admin: 'bg-violet-500/15 text-violet-300', hospital: 'bg-sky-500/15 text-sky-300', donor: 'bg-blood/15 text-blood-soft' }[user.role];
   return (
-    <div className="glass flex rounded-xl p-1" role="tablist" aria-label="Switch role">
-      {Object.entries(ROLES).map(([k, r]) => (
-        <button key={k} role="tab" aria-selected={role === k} onClick={() => setRole(k)} title={r.hint}
-          className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${role === k ? 'text-white' : 'text-mute hover:text-ink'}`}>
-          {role === k && <motion.span layoutId="role-pill" className="absolute inset-0 rounded-lg bg-blood" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-          <span className="relative">{r.label}</span>
-        </button>
-      ))}
+    <div className="glass flex items-center gap-2 rounded-xl py-1 pl-1 pr-1">
+      <span className={`grid h-7 w-7 place-items-center rounded-lg ${tone}`}><UserCircle2 size={16} /></span>
+      <div className="hidden max-w-[180px] leading-tight sm:block">
+        <div className="truncate text-xs font-semibold">{user.hospital || user.name}</div>
+        <div className="num text-[10px] uppercase tracking-wider text-mute">{ROLES[user.role].label}{user.donor ? ` · ${user.donor.blood_group}` : ''}</div>
+      </div>
+      <button onClick={logout} className="grid h-7 w-7 place-items-center rounded-lg text-mute hover:bg-panel hover:text-ink" aria-label="Sign out" title="Sign out"><LogOut size={15} /></button>
     </div>
   );
 }
@@ -94,9 +94,9 @@ export default function Layout({ children }) {
       <div className="lg:pl-64"><header className="sticky top-0 z-30 border-b border-line backdrop-blur-xl" style={{ background: 'color-mix(in srgb, var(--bg) 70%, transparent)' }}>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="lg:hidden"><Logo /></div>
-          <div className="hidden text-sm text-mute lg:block">Viewing as <span className="font-semibold text-ink">{ROLES[role].label}</span> · {ROLES[role].hint}</div>
+          <div className="hidden text-sm text-mute lg:block">Signed in as <span className="font-semibold text-ink">{ROLES[role].label}</span> · {ROLES[role].hint}</div>
           <div className="flex items-center gap-2">
-            <RoleSwitch />
+            <UserMenu />
             <button onClick={() => setSound(!sound)} className="glass hidden h-9 w-9 place-items-center rounded-xl text-mute hover:text-ink sm:grid" aria-label="Toggle alert sound" title="Alert sound">{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>
             <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="glass grid h-9 w-9 place-items-center rounded-xl text-mute hover:text-ink" aria-label="Toggle theme">
               <AnimatePresence mode="wait" initial={false}>

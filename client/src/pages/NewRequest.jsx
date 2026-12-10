@@ -52,9 +52,9 @@ export function validate(f) {
 }
 
 export default function NewRequest() {
-  const nav = useNavigate(); const qc = useQueryClient(); const { toast } = useApp();
+  const nav = useNavigate(); const qc = useQueryClient(); const { toast, user } = useApp();
   const meta = useQuery({ queryKey: ['meta'], queryFn: () => api('/meta'), staleTime: Infinity });
-  const [f, setF] = useState({ blood_group: '', units: 1, hospital: '', city: 'Lahore', area: '', urgency: 'High', contact: '', note: '' });
+  const [f, setF] = useState({ blood_group: '', units: 1, hospital: user?.hospital || '', city: user?.city || 'Lahore', area: user?.area || '', urgency: 'High', contact: user?.phone || '', note: '' });
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e });
@@ -87,7 +87,7 @@ export default function NewRequest() {
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Units required (1–10)" error={errors.units}><input type="number" min="1" max="10" className={`input ${errors.units ? 'err' : ''}`} value={f.units} onChange={set('units')} /></Field>
-            <Field label="Hospital" error={errors.hospital}><input className={`input ${errors.hospital ? 'err' : ''}`} placeholder="e.g. Services Hospital" value={f.hospital} onChange={set('hospital')} /></Field>
+            <Field label="Hospital" error={errors.hospital}><input className={`input ${errors.hospital ? 'err' : ''}`} placeholder="e.g. Services Hospital" value={f.hospital} onChange={set('hospital')} readOnly={user?.role === 'hospital'} title={user?.role === 'hospital' ? 'Requests are posted under your hospital account' : undefined} /></Field>
             <Field label="City" error={errors.city}>
               <select className="input" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value, area: '' })}>{(meta.data?.cities || ['Lahore']).map((c) => <option key={c}>{c}</option>)}</select>
             </Field>

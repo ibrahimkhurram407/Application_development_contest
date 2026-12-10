@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UserPlus, Search, Pencil, Trash2, X, Users, MapPin, Phone, Award } from 'lucide-react';
 import { api, qs, BLOOD_GROUPS } from '../lib/api.js';
-import { useApp } from '../lib/store.jsx';
+import { useApp, canEditDonor } from '../lib/store.jsx';
 import { PageHeader, Card, Field, Button, GroupChip, Toggle, EligibilityRing, Pill, Skeleton, Empty, stagger, item, useDebounced } from '../components/ui.jsx';
 
 const EMPTY = { name: '', phone: '', blood_group: '', city: 'Lahore', area: '', last_donation_date: '', available: true };
@@ -19,14 +19,14 @@ export function validateDonorForm(f) {
 }
 
 function DonorForm({ initial, onClose }) {
-  const qc = useQueryClient(); const { toast, setDonorId } = useApp();
+  const qc = useQueryClient(); const { toast } = useApp();
   const meta = useQuery({ queryKey: ['meta'], queryFn: () => api('/meta'), staleTime: Infinity });
   const [f, setF] = useState({ ...EMPTY, ...initial, last_donation_date: initial?.last_donation_date || '' });
   const [errors, setErrors] = useState({});
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e });
   const m = useMutation({
     mutationFn: (body) => (initial?.id ? api(`/donors/${initial.id}`, { method: 'PUT', body }) : api('/donors', { method: 'POST', body })),
-    onSuccess: (d) => { qc.invalidateQueries(); if (!initial?.id) setDonorId(d.id); toast({ kind: 'success', title: initial?.id ? 'Profile updated' : `Welcome, ${d.name}!`, body: initial?.id ? undefined : 'You are now part of the Lifeline network.' }); onClose(); },
+    onSuccess: (d) => { qc.invalidateQueries(); toast({ kind: 'success', title: initial?.id ? 'Profile updated' : `Welcome, ${d.name}!`, body: initial?.id ? undefined : 'You are now part of the Lifeline network.' }); onClose(); },
     onError: (err) => { setErrors(err.fields || {}); toast({ kind: 'error', title: err.message }); },
   });
   const submit = (e) => { e.preventDefault(); const v = validateDonorForm(f); setErrors(v); if (!Object.keys(v).length) m.mutate({ ...f, last_donation_date: f.last_donation_date || null }); };
@@ -52,7 +52,7 @@ function DonorForm({ initial, onClose }) {
 }
 
 export default function Donors() {
-  const qc = useQueryClient(); const { toast, role, donorId } = useApp();
+  const qc = useQueryClient(); const { toast, role, donorId, user } = useApp();
   const [filters, setFilters] = useState({ bloodGroup: '', city: '', available: '' });
   const [text, setText] = useState(''); const q = useDebounced(text);
   const [editing, setEditing] = useState(null);
@@ -65,7 +65,8 @@ export default function Donors() {
   return (
     <div>
       <PageHeader title="Donor network" subtitle="Register, update availability and see when each donor can give again.">
-        <Button onClick={() => setEditing({})}><UserPlus size={16} />Register donor</Button>
+        {role === 'donor' && user.donor && <Button variant="ghost" onClick={() => setEditing(user.donor)}><Pencil size={16} />Edit my profile</Button>}
+        {role !== 'donor' && <Button onClick={() => setEditing({})}><UserPlus size={16} />Register donor</Button>}
       </PageHeader>
       <Card className="mb-5 grid gap-3 p-4 sm:grid-cols-4">
         <div className="relative sm:col-span-1"><Search size={16} className="absolute left-3 top-3 text-mute" /><input className="input pl-9" placeholder="Search name, phone, area" value={text} onChange={(e) => setText(e.target.value)} /></div>
@@ -97,9 +98,9 @@ export default function Donors() {
                     <Pill className="border-line text-mute">{d.donation_count} donations</Pill>
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
-                    <div className="flex items-center gap-2 text-xs text-mute"><Toggle on={d.available} label={`Availability of ${d.name}`} onChange={(v) => avail.mutate({ id: d.id, available: v })} />Available</div>
+                    <div className="flex items-center gap-2 text-xs text-mute">{canEditDonor(user, d) ? <Toggle on={d.available} label={`Availability of ${d.name}`} onChange={(v) => avail.mutate({ id: d.id, available: v })} /> : <span className={`h-2 w-2 rounded-full ${d.available ? 'bg-emerald-400' : 'bg-zinc-500'}`} />}{d.available ? 'Available' : 'Unavailable'}</div>
                     <div className="flex gap-1">
-                      <button onClick={() => setEditing(d)} className="rounded-lg p-2 text-mute hover:bg-panel hover:text-ink" aria-label="Edit"><Pencil size={15} /></button>
+                      {canEditDonor(user, d) && <button onClick={() => setEditing(d)} className="rounded-lg p-2 text-mute hover:bg-panel hover:text-ink" aria-label="Edit"><Pencil size={15} /></button>}
                       {role === 'admin' && <button onClick={() => del.mutate(d.id)} className="rounded-lg p-2 text-mute hover:bg-red-500/10 hover:text-red-400" aria-label="Delete"><Trash2 size={15} /></button>}
                     </div>
                   </div>

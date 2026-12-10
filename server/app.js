@@ -9,12 +9,15 @@ import { assertTransition, httpError } from './lib/status.js';
 import { validateDonor, validateRequest } from './lib/validation.js';
 import { matchScore, whatsappLink } from './lib/matchScore.js';
 import { locate, CITIES, LOCATIONS } from './lib/geo.js';
-import { seed } from './seed.js';
+import { seed, DEMO_ACCOUNTS } from './seed.js';
+import { sessionStore, authenticate, requireUser, requireRole, verifyPassword, validateCredentials, createUser, publicUser, sessionCookie } from './auth.js';
 
 const URGENCY_ORDER = "CASE urgency WHEN 'Critical' THEN 0 WHEN 'High' THEN 1 ELSE 2 END";
 
 export function createApp({ db = openDb(), staticDir } = {}) {
   const app = express();
+  app.set('trust proxy', 'loopback');
+  const sessions = sessionStore(db);
   const hub = createHub();
   app.use(express.json({ limit: '100kb' }));
 
@@ -42,10 +45,67 @@ export function createApp({ db = openDb(), staticDir } = {}) {
   }
 
   const api = express.Router();
+  api.use(authenticate(sessions));
 
   api.get('/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
   api.get('/meta', (req, res) => res.json({ bloodGroups: BLOOD_GROUPS, cities: CITIES, locations: LOCATIONS, urgencies: ['Critical', 'High', 'Normal'] }));
+  // ---- Auth (public)
+  const me = (u) => {
+    const user = publicUser(u);
+    if (user?.donor_id) { const d = getDonor(user.donor_id); user.donor = d ? decorateDonor(d) : null; }
+    return user;
+  };
+  const startSession = (req, res, userId) => {
+    res.setHeader('Set-Cookie', sessionCookie(req, sessions.create(userId)));
+    return me(db.prepare('SELECT * FROM users WHERE id = ?').get(userId));
+  };
+  api.get('/auth/demo', (req, res) => res.json(DEMO_ACCOUNTS));
+  api.post('/auth/login', (req, res) => {
+    const { email, password } = req.body || {};
+    const u = db.prepare('SELECT * FROM users WHERE email = ?').get(String(email || '').trim().toLowerCase());
+    if (!u || !verifyPassword(password || '', u.password_hash)) throw httpError(401, 'Wrong email or password', { password: 'Wrong email or password' });
+    res.json({ user: startSession(req, res, u.id) });
+  });
+  api.post('/auth/logout', (req, res) => {
+    sessions.destroy(req.token);
+    res.setHeader('Set-Cookie', sessionCookie(req, null));
+    res.json({ ok: true });
+  });
+  api.get('/auth/me', (req, res) => res.json({ user: req.user ? me(req.user) : null }));
+  const emailFree = (email) => { if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) throw httpError(409, 'An account with this email already exists', { email: 'Email already registered' }); };
+  api.post('/auth/register/donor', (req, res) => {
+    const cred = validateCredentials(req.body);
+    const v = withCoords(validateDonor(req.body));
+    emailFree(cred.email);
+    if (db.prepare('SELECT 1 FROM donors WHERE phone = ?').get(v.phone)) throw httpError(409, 'A donor with this phone already exists', { phone: 'Phone already registered' });
+    const r = db.prepare(`INSERT INTO donors (name, phone, blood_group, city, area, lat, lng, last_donation_date, donation_count, available)
+      VALUES (?,?,?,?,?,?,?,?,?,?)`).run(v.name, v.phone, v.blood_group, v.city, v.area, v.lat, v.lng, v.last_donation_date, v.donation_count, v.available ? 1 : 0);
+    const id = createUser(db, { email: cred.email, password: cred.password, role: 'donor', name: v.name, donor_id: Number(r.lastInsertRowid), phone: v.phone, city: v.city, area: v.area });
+    hub.emit('donor', { action: 'created', donor: decorateDonor(getDonor(r.lastInsertRowid)) });
+    res.status(201).json({ user: startSession(req, res, id) });
+  });
+  api.post('/auth/register/hospital', (req, res) => {
+    const cred = validateCredentials(req.body);
+    const b = req.body || {};
+    const e = {};
+    const hospital = String(b.hospital || '').trim(); const name = String(b.name || '').trim(); const city = String(b.city || '').trim();
+    const phone = String(b.phone || '').replace(/[\s-]/g, '');
+    if (hospital.length < 2) e.hospital = 'Hospital name is required';
+    if (name.length < 2) e.name = 'Contact person is required';
+    if (!city) e.city = 'City is required';
+    if (!/^(\+?92|0)3\d{9}$/.test(phone)) e.phone = 'Enter a valid mobile number, e.g. 03001234567';
+    if (Object.keys(e).length) throw httpError(400, 'Please fix the highlighted fields', e);
+    emailFree(cred.email);
+    const id = createUser(db, { email: cred.email, password: cred.password, role: 'hospital', name, hospital, city, area: String(b.area || '').trim(), phone });
+    res.status(201).json({ user: startSession(req, res, id) });
+  });
+
+  // ---- Everything below needs a signed-in user
+  api.use(requireUser);
   api.get('/events', hub.handler);
+  const isSelf = (req, id) => req.user.role === 'donor' && Number(req.user.donor_id) === Number(id);
+  const canEditDonor = (req, id) => { if (!(req.user.role === 'admin' || req.user.role === 'hospital' || isSelf(req, id))) throw httpError(403, 'You can only edit your own donor profile'); };
+  const ownsRequest = (req, r) => req.user.role === 'admin' || (req.user.role === 'hospital' && (r.created_by === req.user.id || r.hospital === req.user.hospital));
 
   // ---- Donors
   api.get('/donors', (req, res) => {
@@ -59,7 +119,7 @@ export function createApp({ db = openDb(), staticDir } = {}) {
     res.json(rows.map(decorateDonor));
   });
   api.get('/donors/:id', (req, res) => res.json(decorateDonor(must(getDonor(req.params.id), 'Donor'))));
-  api.post('/donors', (req, res) => {
+  api.post('/donors', requireRole('admin', 'hospital'), (req, res) => {
     const v = withCoords(validateDonor(req.body));
     if (db.prepare('SELECT 1 FROM donors WHERE phone = ?').get(v.phone)) throw httpError(409, 'A donor with this phone already exists', { phone: 'Phone already registered' });
     const r = db.prepare(`INSERT INTO donors (name, phone, blood_group, city, area, lat, lng, last_donation_date, donation_count, available)
@@ -70,6 +130,7 @@ export function createApp({ db = openDb(), staticDir } = {}) {
   });
   api.put('/donors/:id', (req, res) => {
     const cur = must(getDonor(req.params.id), 'Donor');
+    canEditDonor(req, cur.id);
     const v = withCoords(validateDonor({ ...cur, available: Boolean(cur.available), ...req.body }));
     const clash = db.prepare('SELECT id FROM donors WHERE phone = ? AND id != ?').get(v.phone, cur.id);
     if (clash) throw httpError(409, 'A donor with this phone already exists', { phone: 'Phone already registered' });
@@ -81,13 +142,14 @@ export function createApp({ db = openDb(), staticDir } = {}) {
   });
   api.patch('/donors/:id/availability', (req, res) => {
     const cur = must(getDonor(req.params.id), 'Donor');
+    canEditDonor(req, cur.id);
     if (typeof req.body.available !== 'boolean') throw httpError(400, 'available must be true or false', { available: 'Must be true or false' });
     db.prepare('UPDATE donors SET available = ? WHERE id = ?').run(req.body.available ? 1 : 0, cur.id);
     const donor = decorateDonor(getDonor(cur.id));
     hub.emit('donor', { action: 'updated', donor });
     res.json(donor);
   });
-  api.delete('/donors/:id', (req, res) => {
+  api.delete('/donors/:id', requireRole('admin'), (req, res) => {
     must(getDonor(req.params.id), 'Donor');
     db.prepare('DELETE FROM donors WHERE id = ?').run(req.params.id);
     hub.emit('donor', { action: 'deleted', id: Number(req.params.id) });
@@ -118,16 +180,18 @@ export function createApp({ db = openDb(), staticDir } = {}) {
     const open = r.status === 'Open' || r.status === 'Donor Found';
     res.json({ ...summary(r), responses: responsesFor(r.id), matches: open ? findMatches(r) : [], compatible_groups: donorsFor(r.blood_group) });
   });
-  api.post('/requests', (req, res) => {
-    const v = withCoords(validateRequest(req.body));
-    const r = db.prepare(`INSERT INTO requests (blood_group, units, hospital, city, area, lat, lng, urgency, contact, note)
-      VALUES (?,?,?,?,?,?,?,?,?,?)`).run(v.blood_group, v.units, v.hospital, v.city, v.area, v.lat, v.lng, v.urgency, v.contact, v.note);
+  api.post('/requests', requireRole('admin', 'hospital'), (req, res) => {
+    const body = req.user.role === 'hospital' ? { ...req.body, hospital: req.user.hospital } : req.body;
+    const v = withCoords(validateRequest(body));
+    const r = db.prepare(`INSERT INTO requests (blood_group, units, hospital, city, area, lat, lng, urgency, contact, note, created_by)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(v.blood_group, v.units, v.hospital, v.city, v.area, v.lat, v.lng, v.urgency, v.contact, v.note, req.user.id);
     const request = summary(getRequest(r.lastInsertRowid));
     hub.emit('request', { action: 'created', request });
     res.status(201).json({ ...request, matches: findMatches(request) });
   });
   api.patch('/requests/:id/status', (req, res) => {
     const r = must(getRequest(req.params.id), 'Request');
+    if (!ownsRequest(req, r)) throw httpError(403, 'Only the hospital that posted this request (or an admin) can change its status');
     assertTransition(r.status, req.body.status);
     db.prepare(`UPDATE requests SET status = ?, updated_at = datetime('now') WHERE id = ?`).run(req.body.status, r.id);
     if (req.body.status === 'Fulfilled') {
@@ -142,7 +206,12 @@ export function createApp({ db = openDb(), staticDir } = {}) {
   });
   api.post('/requests/:id/responses', (req, res) => {
     const r = must(getRequest(req.params.id), 'Request');
-    const donor = must(getDonor(req.body.donorId), 'Donor');
+    let donorId = req.body.donorId;
+    if (req.user.role === 'donor') {
+      if (donorId && Number(donorId) !== Number(req.user.donor_id)) throw httpError(403, 'Donors can only respond for themselves');
+      donorId = req.user.donor_id;
+    } else if (!ownsRequest(req, r)) throw httpError(403, 'Only the posting hospital or an admin can log responses for donors');
+    const donor = must(getDonor(donorId), 'Donor');
     const response = req.body.response;
     if (!['accepted', 'declined'].includes(response)) throw httpError(400, 'response must be accepted or declined', { response: 'Invalid response' });
     if (!(r.status === 'Open' || r.status === 'Donor Found')) throw httpError(400, `Request is ${r.status}; it no longer takes responses`);
@@ -190,7 +259,7 @@ export function createApp({ db = openDb(), staticDir } = {}) {
     });
   });
 
-  api.post('/admin/seed', (req, res) => {
+  api.post('/admin/seed', requireRole('admin'), (req, res) => {
     const result = seed(db);
     hub.emit('reset', result);
     res.json(result);
