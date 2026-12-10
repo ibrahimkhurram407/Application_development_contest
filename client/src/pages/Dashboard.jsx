@@ -1,7 +1,7 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { Users, HeartPulse, Siren, CheckCircle2, Sparkles, Database, ArrowRight } from 'lucide-react';
+import { Users, HeartPulse, Siren, CheckCircle2, Database, ArrowRight } from 'lucide-react';
 import { api, BLOOD_GROUPS, timeAgo } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
 import { TiltCard, CountUp, Card, Button, UrgencyBadge, StatusPill, GroupChip, Skeleton, stagger, item } from '../components/ui.jsx';
@@ -50,30 +50,40 @@ export default function Dashboard() {
   const reqs = useQuery({ queryKey: ['requests', { status: 'Open' }], queryFn: () => api('/requests?status=Open') });
   const seed = useMutation({ mutationFn: () => api('/admin/seed', { method: 'POST' }), onSuccess: (r) => toast({ kind: 'success', title: 'Demo data loaded', body: `${r.donors} donors and ${r.requests} requests` }) });
   const s = stats.data;
+  const critical = s?.activeByUrgency?.Critical || 0;
+  const bpm = Math.min(150, 62 + critical * 18);
   const maxAvail = s ? Math.max(1, ...Object.values(s.byGroup).map((g) => g.available)) : 1;
 
   return (
     <div className="space-y-6">
-      {/* Hero */}
-      <Card initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="relative overflow-hidden p-6 sm:p-8">
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
-          <div className="max-w-xl">
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-blood/40 bg-blood/10 px-3 py-1 text-xs font-semibold text-blood-soft"><Sparkles size={12} />Smart Blood Donor & Emergency Network</div>
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Every second counts.<br /><span className="bg-gradient-to-r from-rose-400 to-red-600 bg-clip-text text-transparent">Find the right donor, now.</span></h1>
-            <p className="mt-3 text-sm text-mute">Hospitals post emergencies, Lifeline matches compatible, eligible donors nearby and ranks them by a smart score. Everything updates live.</p>
-            <div className="mt-5 flex flex-wrap gap-2">
+      {/* Hero: a live monitor. Pulse rate rises with the number of active critical emergencies. */}
+      <Card initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative overflow-hidden p-0">
+        <div className="grid lg:grid-cols-[1fr_auto]">
+          <div className="p-6 sm:p-8">
+            <div className="num mb-3 flex items-center gap-2 text-[11px] uppercase tracking-widest text-mute">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />Network status · {new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+            </div>
+            <h1 className="display text-4xl leading-[0.95] sm:text-6xl">Blood, matched<br />in <span className="text-blood">seconds</span>.</h1>
+            <p className="mt-4 max-w-lg text-sm text-mute">Hospitals post an emergency. Lifeline checks blood-group compatibility, the 90-day donation rule and distance, then ranks donors who can actually help.</p>
+            <div className="mt-6 flex flex-wrap gap-2">
               {role !== 'donor' && <Link to="/requests/new"><Button><Siren size={16} />Post emergency</Button></Link>}
               <Link to="/search"><Button variant="ghost">Find donors<ArrowRight size={16} /></Button></Link>
               {role === 'admin' && <Button variant="ghost" onClick={() => seed.mutate()} disabled={seed.isPending}><Database size={16} />{seed.isPending ? 'Loading…' : 'Load demo data'}</Button>}
             </div>
           </div>
-          <div className="text-center">
-            <div className="text-xs uppercase tracking-widest text-mute">Lives saved</div>
-            <CountUp value={s?.livesSaved || 0} duration={2} className="block bg-gradient-to-b from-white to-rose-400 bg-clip-text text-6xl font-black text-transparent" />
-            <div className="text-xs text-mute">1 unit can help up to 3 patients</div>
+          <div className="flex min-w-[260px] flex-col justify-between border-t border-line p-6 lg:border-l lg:border-t-0">
+            <div>
+              <div className="num text-[11px] uppercase tracking-widest text-mute">Lives saved</div>
+              <CountUp value={s?.livesSaved || 0} duration={2} className="num block text-6xl font-semibold" />
+              <div className="text-xs text-mute">fulfilled units × 3 patients each</div>
+            </div>
+            <div className="mt-6">
+              <div className="num flex items-baseline justify-between text-[11px] uppercase tracking-widest text-mute"><span>Network pulse</span><span><b className="text-xl text-blood">{bpm}</b> bpm</span></div>
+              <div className="text-xs text-mute">{critical} critical emergenc{critical === 1 ? 'y' : 'ies'} open</div>
+            </div>
           </div>
         </div>
-        <ECG className="absolute inset-x-0 bottom-0 h-20 w-full opacity-70" />
+        <div className="h-16 border-t border-line"><ECG bpm={bpm} className="h-full w-full" /></div>
       </Card>
 
       {/* Stats */}

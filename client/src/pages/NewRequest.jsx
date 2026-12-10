@@ -1,11 +1,38 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Siren, Send } from 'lucide-react';
 import { api, BLOOD_GROUPS } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
-import { PageHeader, Card, Field, Button, GroupChip } from '../components/ui.jsx';
+import { PageHeader, Card, Field, Button, GroupChip, CountUp } from '../components/ui.jsx';
+
+/** Broadcast overlay: radio ripples out from the request while matched donors light up around it. */
+function Broadcast({ r }) {
+  const dots = r.matches.slice(0, 8);
+  return (
+    <motion.div className="fixed inset-0 z-[1500] grid place-items-center bg-[var(--bg)]/90 backdrop-blur" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="relative grid h-80 w-80 place-items-center">
+        {[0, 1, 2].map((i) => (
+          <motion.span key={i} className="absolute inset-0 rounded-full border border-blood" initial={{ scale: 0.2, opacity: 0.9 }} animate={{ scale: 1, opacity: 0 }} transition={{ duration: 1.6, delay: i * 0.45, repeat: Infinity }} />
+        ))}
+        {dots.map((d, i) => {
+          const a = (i / dots.length) * Math.PI * 2; const R = 120;
+          return (
+            <motion.div key={d.id} className="num absolute grid h-9 w-9 place-items-center rounded-full border border-line bg-panel text-[10px] font-bold"
+              style={{ left: `calc(50% + ${Math.cos(a) * R}px - 18px)`, top: `calc(50% + ${Math.sin(a) * R}px - 18px)` }}
+              initial={{ scale: 0 }} animate={{ scale: 1, backgroundColor: '#E11D48', color: '#fff' }} transition={{ delay: 0.4 + i * 0.12, type: 'spring' }}>{d.blood_group}</motion.div>
+          );
+        })}
+        <GroupChip group={r.blood_group} size="lg" active />
+      </div>
+      <div className="absolute bottom-[18%] text-center">
+        <div className="display text-2xl">Alerting <CountUp value={r.matches.length} duration={1.2} /> matched donors</div>
+        <div className="text-sm text-mute">Every open screen got a live {r.urgency.toLowerCase()} alert</div>
+      </div>
+    </motion.div>
+  );
+}
 
 const URG = [
   ['Critical', 'Life-threatening, needed within hours', 'border-red-500 bg-red-500/15 text-red-300'],
@@ -29,10 +56,11 @@ export default function NewRequest() {
   const meta = useQuery({ queryKey: ['meta'], queryFn: () => api('/meta'), staleTime: Infinity });
   const [f, setF] = useState({ blood_group: '', units: 1, hospital: '', city: 'Lahore', area: '', urgency: 'High', contact: '', note: '' });
   const [errors, setErrors] = useState({});
+  const [sent, setSent] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e });
   const m = useMutation({
     mutationFn: (body) => api('/requests', { method: 'POST', body }),
-    onSuccess: (r) => { qc.invalidateQueries(); toast({ kind: 'success', title: 'Request posted', body: `${r.matches.length} compatible donors found nearby` }); nav(`/requests/${r.id}`); },
+    onSuccess: (r) => { qc.invalidateQueries(); setSent(r); setTimeout(() => nav(`/requests/${r.id}`), 2600); },
     onError: (err) => { setErrors(err.fields || {}); toast({ kind: 'error', title: err.message }); },
   });
   const submit = (e) => { e.preventDefault(); const v = validate(f); setErrors(v); if (!Object.keys(v).length) m.mutate({ ...f, units: Number(f.units) }); };
@@ -40,6 +68,7 @@ export default function NewRequest() {
 
   return (
     <div className="mx-auto max-w-3xl">
+      <AnimatePresence>{sent && <Broadcast r={sent} />}</AnimatePresence>
       <PageHeader title="Post an emergency request" subtitle="Compatible, eligible donors are matched instantly and every open screen is alerted live." />
       <Card>
         <form onSubmit={submit} noValidate className="space-y-6">

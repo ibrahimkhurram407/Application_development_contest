@@ -2,6 +2,7 @@ import { NavLink, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LayoutDashboard, Users, Siren, Search, Map, PlusCircle, Sun, Moon, Volume2, VolumeX, X, Droplet } from 'lucide-react';
 import { useApp, ROLES } from '../lib/store.jsx';
+import Ticker from './Ticker.jsx';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'hospital', 'donor'] },
@@ -16,8 +17,8 @@ function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2.5">
       <motion.div animate={{ scale: [1, 1.15, 1, 1.1, 1] }} transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 0.6 }}
-        className="grid h-9 w-9 place-items-center rounded-xl bg-blood shadow-[0_0_20px_rgba(225,29,72,.6)]"><Droplet size={18} fill="white" className="text-white" /></motion.div>
-      <div className="leading-none"><div className="text-lg font-extrabold tracking-tight">Lifeline</div><div className="text-[10px] uppercase tracking-[0.2em] text-mute">Blood network</div></div>
+        className="grid h-9 w-9 place-items-center rounded-xl bg-blood"><Droplet size={18} fill="white" className="text-white" /></motion.div>
+      <div className="leading-none"><div className="display text-xl">Lifeline</div><div className="hidden text-[10px] uppercase tracking-[0.2em] text-mute sm:block">Blood network</div></div>
     </Link>
   );
 }
@@ -65,7 +66,7 @@ function Toasts() {
 export default function Layout({ children }) {
   const { role, theme, setTheme, live, sound, setSound } = useApp();
   const nav = NAV.filter((n) => n.roles.includes(role));
-  const link = ({ isActive }) => `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${isActive ? 'text-white' : 'text-mute hover:text-ink'}`;
+  const link = ({ isActive }) => `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${isActive ? 'bg-panel text-ink' : 'text-mute hover:text-ink'}`;
   return (
     <div className="min-h-screen">
       <div className="bg-aurora" />
@@ -77,7 +78,7 @@ export default function Layout({ children }) {
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end className={link}>
               {({ isActive }) => (<>
-                {isActive && <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-blood/90 shadow-[0_6px_24px_-6px_rgba(225,29,72,.8)]" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
+                {isActive && <motion.span layoutId="nav-active" className="absolute inset-y-1 left-0 w-1 rounded-full bg-blood" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
                 <n.icon size={18} className="relative" /><span className="relative">{n.label}</span>
               </>)}
             </NavLink>
@@ -96,7 +97,7 @@ export default function Layout({ children }) {
           <div className="hidden text-sm text-mute lg:block">Viewing as <span className="font-semibold text-ink">{ROLES[role].label}</span> · {ROLES[role].hint}</div>
           <div className="flex items-center gap-2">
             <RoleSwitch />
-            <button onClick={() => setSound(!sound)} className="glass grid h-9 w-9 place-items-center rounded-xl text-mute hover:text-ink" aria-label="Toggle alert sound" title="Alert sound">{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>
+            <button onClick={() => setSound(!sound)} className="glass hidden h-9 w-9 place-items-center rounded-xl text-mute hover:text-ink sm:grid" aria-label="Toggle alert sound" title="Alert sound">{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>
             <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="glass grid h-9 w-9 place-items-center rounded-xl text-mute hover:text-ink" aria-label="Toggle theme">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={theme} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}</motion.span>
@@ -104,6 +105,7 @@ export default function Layout({ children }) {
             </button>
           </div>
         </div>
+        <Ticker />
       </header>
 
       <main className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:pb-10">{children}</main></div>

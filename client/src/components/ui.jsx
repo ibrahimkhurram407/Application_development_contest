@@ -27,8 +27,8 @@ export function GroupChip({ group, size = 'md', active, dim, onClick, layoutId }
   return (
     <motion.button
       type="button" layoutId={layoutId} onClick={onClick} whileHover={onClick ? { scale: 1.08 } : undefined} whileTap={onClick ? { scale: 0.94 } : undefined}
-      className={`${sz} grid shrink-0 place-items-center rounded-2xl border font-extrabold tracking-tight transition-colors
-        ${active ? 'border-blood bg-blood text-white shadow-[0_0_24px_rgba(225,29,72,.55)]' : 'border-line bg-panel text-ink'}
+      className={`${sz} grid shrink-0 place-items-center rounded-2xl border num font-bold transition-colors
+        ${active ? 'border-blood bg-blood text-white' : 'border-line bg-panel text-ink'}
         ${dim ? 'opacity-30' : ''} ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
     >{group}</motion.button>
   );
@@ -40,7 +40,7 @@ export function Card({ className = '', children, ...rest }) {
 
 export function Button({ variant = 'primary', className = '', children, ...rest }) {
   const v = {
-    primary: 'bg-blood text-white shadow-[0_8px_30px_-8px_rgba(225,29,72,.7)] hover:bg-rose-500',
+    primary: 'bg-blood text-white hover:bg-rose-600',
     ghost: 'glass text-ink hover:border-blood/50',
     danger: 'bg-zinc-700/60 text-zinc-200 hover:bg-zinc-600',
     success: 'bg-emerald-600 text-white hover:bg-emerald-500',
@@ -170,7 +170,7 @@ export function Empty({ icon: Icon, title, body, action }) {
 export const PageHeader = ({ title, subtitle, children }) => (
   <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div>
-      <motion.h1 initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</motion.h1>
+      <motion.h1 initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} className="display text-3xl sm:text-4xl">{title}</motion.h1>
       {subtitle && <p className="mt-1 text-sm text-mute">{subtitle}</p>}
     </div>
     <div className="flex flex-wrap gap-2">{children}</div>

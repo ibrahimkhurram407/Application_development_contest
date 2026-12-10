@@ -1,16 +1,16 @@
 import { motion } from 'framer-motion';
 import { BLOOD_GROUPS, COMPATIBLE_DONORS } from '../lib/api.js';
 
-/** Animated heartbeat line. */
-export function ECG({ className = '' }) {
-  const d = 'M0 30 H60 L70 30 L78 10 L88 52 L98 4 L108 40 L114 30 H180 L190 30 L198 12 L208 50 L218 6 L228 38 L234 30 H300';
+/** Scrolling heartbeat monitor. Faster pulse when there are more critical emergencies. */
+export function ECG({ bpm = 60, className = '', color = '#E11D48' }) {
+  const beat = (i) => { const x = i * 100; return `L${x + 30} 40 L${x + 36} 34 L${x + 42} 40 L${x + 48} 40 L${x + 52} 10 L${x + 57} 62 L${x + 61} 40 L${x + 72} 40 L${x + 80} 30 L${x + 90} 40 L${x + 100} 40`; };
+  const d = `M0 40 ${Array.from({ length: 6 }, (_, i) => beat(i)).join(' ')}`;
+  const secs = (3 * 60) / bpm;
   return (
-    <svg viewBox="0 0 300 60" className={className} preserveAspectRatio="none">
-      <path d={d} stroke="rgba(225,29,72,.18)" strokeWidth="2" fill="none" />
-      <motion.path d={d} stroke="#E11D48" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round"
-        style={{ filter: 'drop-shadow(0 0 6px #E11D48)' }}
-        initial={{ pathLength: 0, pathOffset: 0 }} animate={{ pathLength: [0, 0.35, 0.35], pathOffset: [0, 0.65, 1] }}
-        transition={{ duration: 2.4, repeat: Infinity, ease: 'linear' }} />
+    <svg viewBox="0 0 300 70" className={className} preserveAspectRatio="none" aria-hidden>
+      <defs><linearGradient id="ecg-fade" x1="0" x2="1"><stop offset="0" stopColor={color} stopOpacity="0" /><stop offset=".6" stopColor={color} stopOpacity=".9" /><stop offset="1" stopColor={color} /></linearGradient></defs>
+      <motion.path key={bpm} d={d} stroke="url(#ecg-fade)" strokeWidth="1.6" fill="none" strokeLinejoin="round" vectorEffect="non-scaling-stroke"
+        animate={{ x: [0, -300] }} transition={{ duration: secs, repeat: Infinity, ease: 'linear' }} />
     </svg>
   );
 }
