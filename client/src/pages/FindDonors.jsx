@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SearchX, Info } from 'lucide-react';
 import { api, qs, BLOOD_GROUPS } from '../lib/api.js';
-import { PageHeader, Card, GroupChip, Skeleton, Empty, Field, stagger } from '../components/ui.jsx';
+import { Search as SearchIcon } from 'lucide-react';
+import { PageHeader, Card, GroupChip, Skeleton, Empty, Field, stagger, useDebounced } from '../components/ui.jsx';
 import { CompatWeb } from '../components/viz.jsx';
 import DonorCard from '../components/DonorCard.jsx';
 
@@ -11,8 +12,9 @@ export default function FindDonors() {
   const [group, setGroup] = useState('A+');
   const [city, setCity] = useState('Lahore');
   const [area, setArea] = useState('');
+  const [text, setText] = useState(''); const name = useDebounced(text);
   const meta = useQuery({ queryKey: ['meta'], queryFn: () => api('/meta'), staleTime: Infinity });
-  const q = useQuery({ queryKey: ['search', group, city, area], queryFn: () => api(`/search${qs({ bloodGroup: group, city, area })}`), enabled: !!group });
+  const q = useQuery({ queryKey: ['search', group, city, area, name], queryFn: () => api(`/search${qs({ bloodGroup: group, city, area, q: name })}`), enabled: !!group });
   const areas = Object.keys(meta.data?.locations?.[city]?.areas || {});
 
   return (
@@ -27,6 +29,9 @@ export default function FindDonors() {
             <Field label="City"><select className="input" value={city} onChange={(e) => { setCity(e.target.value); setArea(''); }}><option value="">Any city</option>{(meta.data?.cities || []).map((c) => <option key={c}>{c}</option>)}</select></Field>
             <Field label="Area"><select className="input" value={area} onChange={(e) => setArea(e.target.value)}><option value="">Whole city</option>{areas.map((a) => <option key={a}>{a}</option>)}</select></Field>
           </div>
+          <Field label="Donor name, phone or area (optional)">
+            <div className="relative"><SearchIcon size={16} className="absolute left-3 top-3 text-mute" /><input className="input pl-9" placeholder="e.g. Ali, 0300…, Gulberg" value={text} onChange={(e) => setText(e.target.value)} /></div>
+          </Field>
           <CompatWeb recipient={group} onPick={setGroup} />
           <div className="flex gap-2 rounded-xl bg-blood/10 p-3 text-xs text-mute"><Info size={14} className="shrink-0 text-blood-soft" />
             <span><b className="text-ink">{group}</b> patients can receive from <b className="text-ink">{q.data?.compatibleGroups?.join(', ') || '…'}</b>. O- is the universal donor; AB+ the universal recipient. Donors must be available and 90+ days since their last donation.</span>

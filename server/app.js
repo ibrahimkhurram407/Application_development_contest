@@ -114,7 +114,7 @@ export function createApp({ db = openDb(), staticDir } = {}) {
     if (bloodGroup) { where.push('blood_group = ?'); args.push(bloodGroup); }
     if (city) { where.push('city = ?'); args.push(city); }
     if (available !== undefined) { where.push('available = ?'); args.push(available === 'true' ? 1 : 0); }
-    if (q) { where.push('(name LIKE ? OR phone LIKE ? OR area LIKE ?)'); args.push(`%${q}%`, `%${q}%`, `%${q}%`); }
+    if (q) { where.push('(name LIKE ? OR phone LIKE ? OR area LIKE ? OR city LIKE ? OR blood_group = ?)'); args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, q.trim().toUpperCase()); }
     const rows = db.prepare(`SELECT * FROM donors ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY created_at DESC, id DESC`).all(...args);
     res.json(rows.map(decorateDonor));
   });
@@ -235,11 +235,13 @@ export function createApp({ db = openDb(), staticDir } = {}) {
 
   // ---- Search
   api.get('/search', (req, res) => {
-    const { bloodGroup, city, area } = req.query;
+    const { bloodGroup, city, area, q } = req.query;
     if (!isValidGroup(bloodGroup)) throw httpError(400, 'Choose a valid blood group', { bloodGroup: 'Required' });
     const c = locate(city, area);
     const pseudo = { blood_group: bloodGroup, city: city || null, area, urgency: req.query.urgency || 'Normal', units: 1, hospital: 'your location', contact: '', lat: c?.[0] ?? null, lng: c?.[1] ?? null };
-    res.json({ bloodGroup, compatibleGroups: donorsFor(bloodGroup), center: c, results: findMatches(pseudo) });
+    const needle = String(q || '').trim().toLowerCase();
+    const results = findMatches(pseudo).filter((d) => !needle || [d.name, d.phone, d.area, d.city].some((x) => String(x || '').toLowerCase().includes(needle)));
+    res.json({ bloodGroup, compatibleGroups: donorsFor(bloodGroup), center: c, results });
   });
 
   // ---- Stats

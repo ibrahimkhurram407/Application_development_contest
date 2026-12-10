@@ -60,6 +60,13 @@ describe('requests, search and responses', () => {
     expect(r.body.results[0].match.score).toBeGreaterThanOrEqual(r.body.results[1].match.score);
     expect(r.body.compatibleGroups).toEqual(['A+', 'A-', 'O+', 'O-']);
   });
+  it('donor list and search can be narrowed by name', async () => {
+    await app.put('/api/donors/2').send({ name: 'Zara Hussain' }).expect(200);
+    expect((await app.get('/api/donors?q=zara')).body.map((d) => d.id)).toEqual([2]);
+    expect((await app.get('/api/donors?q=O-')).body.map((d) => d.blood_group)).toEqual(['O-']);
+    const r = await app.get('/api/search?bloodGroup=A%2B&city=Lahore&q=zara').expect(200);
+    expect(r.body.results.map((d) => d.name)).toEqual(['Zara Hussain']);
+  });
   it('search validates blood group', async () => { await app.get('/api/search?bloodGroup=Q').expect(400); });
 
   it('full flow: create -> accept -> Donor Found -> Fulfilled', async () => {

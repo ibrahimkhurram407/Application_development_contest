@@ -69,7 +69,7 @@ export default function Donors() {
         {role !== 'donor' && <Button onClick={() => setEditing({})}><UserPlus size={16} />Register donor</Button>}
       </PageHeader>
       <Card className="mb-5 grid gap-3 p-4 sm:grid-cols-4">
-        <div className="relative sm:col-span-1"><Search size={16} className="absolute left-3 top-3 text-mute" /><input className="input pl-9" placeholder="Search name, phone, area" value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <div className="relative sm:col-span-1"><Search size={16} className="absolute left-3 top-3 text-mute" /><input className="input pl-9" placeholder="Search name, phone, area, city or group" value={text} onChange={(e) => setText(e.target.value)} /></div>
         <select className="input" value={filters.bloodGroup} onChange={setF('bloodGroup')}><option value="">All blood groups</option>{BLOOD_GROUPS.map((g) => <option key={g}>{g}</option>)}</select>
         <select className="input" value={filters.city} onChange={setF('city')}><option value="">All cities</option>{(meta.data?.cities || []).map((c) => <option key={c}>{c}</option>)}</select>
         <select className="input" value={filters.available} onChange={setF('available')}><option value="">Any availability</option><option value="true">Available</option><option value="false">Unavailable</option></select>

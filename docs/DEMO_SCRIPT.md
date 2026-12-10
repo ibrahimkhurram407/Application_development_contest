@@ -71,7 +71,7 @@ Point at, in order:
 
 ## 8. Finish (1 min)
 1. Click the **sun/moon** button for the light theme. Optionally shrink the window, or open the site on your phone to show the bottom tab bar.
-2. Say: "There are **151 automated tests**, including all 64 blood-group combinations and the login permissions. GitHub Actions runs them, builds the app and deploys it to our VPS on every push. If the new version fails its health check, it rolls back automatically. It's live on HTTPS at lifeline.koro.club, with the database on the server."
+2. Say: "There are **152 automated tests**, including all 64 blood-group combinations and the login permissions. GitHub Actions runs them, builds the app and deploys it to our VPS on every push. If the new version fails its health check, it rolls back automatically. It's live on HTTPS at lifeline.koro.club, with the database on the server."
 3. Open https://lifeline.koro.club/presentation/ if the judge wants the slide summary (use the arrow keys).
 
 ---

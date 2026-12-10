@@ -42,7 +42,7 @@ Everyone signs in. **Admins** see everything, **hospitals** post and manage thei
 ## Tech stack
 - Frontend: React 19, Vite, Tailwind CSS 4, Framer Motion, TanStack Query, React Router, Leaflet, Lucide icons
 - Backend: Node.js 22, Express 5, SQLite (built-in `node:sqlite`), Server-Sent Events
-- Tests: Vitest, Supertest, Testing Library (151 tests)
+- Tests: Vitest, Supertest, Testing Library (152 tests)
 - CI/CD: GitHub Actions (tests + build) → rsync release to VPS over SSH → atomic symlink switch with auto-rollback; systemd + Apache reverse proxy + Let's Encrypt HTTPS
 
 ## Run locally
