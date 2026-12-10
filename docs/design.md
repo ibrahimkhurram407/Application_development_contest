@@ -1,11 +1,11 @@
 # Smart Blood Donor & Emergency Management System — Design
 
-Status: draft for review. Nothing is built or deployed yet.
+Status: this is the original design written before the build. It has been implemented and is live at https://lifeline.koro.club. Changes made during the build: accounts with sign-in and sign-up replaced the role switch; the app runs behind the VPS's existing Apache on port 3100 (not Nginx/PM2); the map uses OpenStreetMap tiles; CSV export and text search were added. See [DOCUMENTATION.md](DOCUMENTATION.md) for the final system.
 
 ## 1. Product in one line
 A web app where donors register and mark themselves available, hospitals post emergency blood requests by urgency, the system finds **compatible** available donors nearby, donors respond, and an admin sees live stats.
 
-No login (not required by the brief). A **role switch** in the top bar (Donor / Hospital / Admin) changes what the nav shows.
+*(Original plan: no login, with a role switch. Final build: real accounts for Admin, Hospital and Donor, with server-side permissions.)*
 
 ## 2. Screens
 | # | Screen | Role | What it shows | Marks it targets |
