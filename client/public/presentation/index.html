@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lifeline · Feature presentation</title>
+<link rel="icon" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg:#0A0D14; --panel:#11161F; --line:#1F2633; --ink:#E8ECF4; --mute:#8B93A7; --red:#E11D48; --green:#10B981; --amber:#F59E0B; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: Archivo, system-ui, sans-serif; overflow: hidden; }
+  .deck { height: 100%; position: relative; }
+  .slide { position: absolute; inset: 0; padding: 5vh 6vw 9vh; display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: translateX(40px); transition: opacity .45s ease, transform .45s ease; pointer-events: none; }
+  .slide.on { opacity: 1; transform: none; pointer-events: auto; }
+  .slide.prev { transform: translateX(-40px); }
+  .grid-bg { position: fixed; inset: 0; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 48px 48px; opacity: .3; mask-image: radial-gradient(ellipse at 70% 0%, #000 10%, transparent 70%); pointer-events: none; }
+  h1, h2 { font-stretch: 75%; font-weight: 850; text-transform: uppercase; letter-spacing: -0.01em; line-height: .95; }
+  h1 { font-size: clamp(48px, 8vw, 120px); }
+  h2 { font-size: clamp(32px, 4.2vw, 64px); margin-bottom: 2.5vh; }
+  .red { color: var(--red); }
+  .kicker { font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--mute); margin-bottom: 2vh; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tag { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; letter-spacing: .08em; }
+  .tag.req { border-color: rgba(225,29,72,.5); color: #FB7185; }
+  .tag.extra { border-color: rgba(16,185,129,.5); color: #6EE7B7; }
+  p, li { font-size: clamp(15px, 1.35vw, 21px); line-height: 1.5; color: #C6CCD8; }
+  ul { padding-left: 1.1em; display: grid; gap: .6em; }
+  li::marker { color: var(--red); }
+  b { color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1.45fr; gap: 4vw; align-items: center; height: 100%; }
+  .two.flip { grid-template-columns: 1.45fr 1fr; }
+  .media { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel); box-shadow: 0 30px 80px -30px rgba(0,0,0,.8); }
+  .media img { display: block; width: 100%; height: auto; max-height: 72vh; object-fit: contain; }
+  .media.phone { max-width: 340px; margin: 0 auto; border-radius: 28px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h3 { font-size: 18px; margin-bottom: 6px; }
+  .card p { font-size: 14px; }
+  table { border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: clamp(12px, 1.1vw, 16px); }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: center; }
+  th { color: var(--mute); font-weight: 600; }
+  td.y { background: rgba(225,29,72,.85); color: #fff; font-weight: 700; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .bar { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--red); transition: width .4s; }
+  .nav { position: fixed; right: 24px; bottom: 18px; display: flex; gap: 8px; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--mute); z-index: 5; }
+  .nav button { background: var(--panel); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; width: 38px; height: 38px; cursor: pointer; font-size: 16px; }
+  .brand { position: fixed; left: 24px; bottom: 18px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--mute); letter-spacing: .15em; z-index: 5; }
+  .score { display: flex; gap: 10px; flex-wrap: wrap; margin: 2vh 0; }
+  .score div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .score b { font-family: 'JetBrains Mono', monospace; font-size: 28px; color: var(--red); display: block; }
+  a { color: #FB7185; }
+  ecg { display: block; }
+  @media (max-width: 900px) { .two, .two.flip { grid-template-columns: 1fr; overflow: auto; } html, body { overflow: auto; } }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="deck" id="deck">
+
+<section class="slide">
+  <div class="kicker"><span style="width:8px;height:8px;border-radius:50%;background:var(--green)"></span>Application Development Contest · Live at lifeline.koro.club</div>
+  <h1>Lifeline<br><span class="red">blood, matched<br>in seconds.</span></h1>
+  <p style="margin-top:3vh;max-width:820px">A Smart Blood Donor &amp; Emergency Management System that connects <b>donors</b>, <b>hospitals</b> and <b>admins</b>. Every feature in the brief, plus live updates, a live map, smart match scoring and one-tap WhatsApp contact.</p>
+  <svg viewBox="0 0 600 60" style="width:100%;max-width:900px;margin-top:4vh" preserveAspectRatio="none"><path d="M0 30 H120 L130 30 L138 12 L148 52 L158 4 L168 42 L174 30 H300 L310 30 L318 12 L328 52 L338 4 L348 42 L354 30 H480 L490 30 L498 12 L508 52 L518 4 L528 42 L534 30 H600" stroke="#E11D48" stroke-width="2" fill="none"><animate attributeName="stroke-dasharray" values="0,1400;1400,0" dur="2.5s" repeatCount="indefinite"/></path></svg>
+  <p class="mono" style="font-size:13px;color:var(--mute);margin-top:2vh">Use ← → or space to navigate · press F for fullscreen</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>When blood is needed,<br><span class="red">minutes matter.</span></h2>
+  <div class="cards" style="margin-top:2vh">
+    <div class="card"><h3>Wrong group = useless</h3><p>A donor is only useful if their blood is <b>compatible</b> with the patient. Most apps only do exact matches and miss O- and other compatible donors.</p></div>
+    <div class="card"><h3>Unavailable donors</h3><p>People who donated recently must wait <b>90 days</b>. Calling them wastes time.</p></div>
+    <div class="card"><h3>No coordination</h3><p>Hospitals don't know who has already responded, or whether a request is still open.</p></div>
+    <div class="card"><h3>No overview</h3><p>Admins can't see shortages by blood group or how many requests are pending.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">How it works · 3 roles, no login needed</div>
+  <h2>One flow, three roles</h2>
+  <div class="cards">
+    <div class="card"><h3 class="red">1 · Hospital posts</h3><p>Blood group, units, hospital, location, urgency (Critical / High / Normal), contact.</p></div>
+    <div class="card"><h3 class="red">2 · Lifeline matches</h3><p>Only <b>compatible</b>, <b>available</b> and <b>eligible</b> donors, ranked by a 0-100 smart score with reasons.</p></div>
+    <div class="card"><h3 class="red">3 · Donors respond</h3><p>Accept / decline. The first accept moves the request to <b>Donor Found</b>. Contact by WhatsApp or call in one tap.</p></div>
+    <div class="card"><h3 class="red">4 · Fulfilled</h3><p>Status flow Open → Donor Found → Fulfilled (or Cancelled). Donors' counts and 90-day timers update automatically.</p></div>
+  </div>
+  <p style="margin-top:3vh">The <b>Admin / Hospital / Donor</b> switch in the top bar changes the navigation and the actions you can take, so judges can try every role without accounts.</p>
+</section>
+
+<section class="slide"><div class="two">
+  <div>
+    <div class="kicker"><span class="tag req">Required</span><span class="tag">Dashboard 5 · Admin stats 2</span></div>
+    <h2>Admin dashboard</h2>
+    <ul>
+      <li><b>Total donors</b>, <b>ready to donate</b> (available + 90-day rule), <b>total requests</b>, <b>fulfilled vs pending</b>, with animated count-ups.</li>
+      <li><b>Availability by blood group</b>: each blood drop fills to show how many donors of that group are ready.</li>
+      <li>Fulfilled / pending / cancelled donut chart and the latest open emergencies.</li>
+      <li><b>Network pulse</b>: the heartbeat monitor beats faster as critical emergencies rise. <b>Lives saved</b> counter (units × 3).</li>
+      <li><b>Load demo data</b> button (admin): 40 donors and 10 requests in one click.</li>
+    </ul>
+  </div>
+  <div class="media"><img loading="lazy" src="/gifs/01-dashboard.gif" alt="Dashboard animation"></div>
+</div></section>
+
+<section class="slide"><div class="two flip">
+  <div class="media"><img loading="lazy" src="/gifs/02-find-donors-compatibility.gif" alt="Find donors"></div>
+  <div>
+    <div class="kicker"><span class="tag req">Required</span><span class="tag">Search UI 5 · Search + compatibility 7</span></div>
+    <h2>Search with real compatibility</h2>
+    <ul>
+      <li>Pick the <b>patient's</b> blood group and city/area.</li>
+      <li>The <b>compatibility web</b> animates lines from every donor group that can safely give.</li>
+      <li>Results include only donors who are <b>available</b> and <b>eligible</b> (90+ days since last donation).</li>
+      <li>Each card is labelled <b>Exact match</b> or <b>Compatible</b>, with a match score and reasons.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="slide">
+  <div class="kicker"><span class="tag req">Required</span>Compatibility logic (tested for all 64 pairs)</div>
+  <h2>Who can give to whom</h2>
+  <div style="display:flex;gap:4vw;align-items:center;flex-wrap:wrap">
+    <table id="compat"></table>
+    <div style="max-width:420px">
+      <p>Rows are the <b>patient</b>, columns are the <b>donor</b>. A red cell means the donor can give.</p>
+      <p style="margin-top:1.5vh"><b>O-</b> is the universal donor. <b>AB+</b> is the universal recipient.</p>
+      <p style="margin-top:1.5vh" class="mono">server/lib/bloodgroups.js<br>server/tests/bloodgroups.test.js</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide"><div class="two">
+  <div>
+    <div class="kicker"><span class="tag req">Required</span><span class="tag">Request form 4 · Requests 5 · Validation 2</span></div>
+    <h2>Post an emergency</h2>
+    <ul>
+      <li>Blood group, units (1–10), hospital, city/area, <b>urgency</b> Critical / High / Normal, contact, note.</li>
+      <li><b>Validation</b> on both client and server: inline field messages, phone format, units range, no future dates, duplicate phone check.</li>
+      <li>On submit, a <b>broadcast animation</b> shows the matched donors being alerted, then opens the request.</li>
+      <li>Requests list sorts Critical first, with filters and a pulsing ring on open critical cases.</li>
+    </ul>
+  </div>
+  <div class="media"><img loading="lazy" src="/gifs/03-post-emergency-request.gif" alt="Post request"></div>
+</div></section>
+
+<section class="slide"><div class="two flip">
+  <div class="media"><img loading="lazy" src="/gifs/05-donor-response-and-status-flow.gif" alt="Status flow"></div>
+  <div>
+    <div class="kicker"><span class="tag req">Required</span><span class="tag">Status + responses 4</span></div>
+    <h2>Responses &amp; status flow</h2>
+    <ul>
+      <li>Donors <b>accept or decline</b>. The first acceptance moves <b>Open → Donor Found</b> automatically.</li>
+      <li>Hospital marks <b>Fulfilled</b> or <b>Cancelled</b>. The animated stepper shows progress.</li>
+      <li>Illegal moves (e.g. Fulfilled → Open) are rejected by the API with a clear error.</li>
+      <li>Incompatible or ineligible donors can't accept.</li>
+      <li>On Fulfilled, accepted donors get +1 donation and a fresh 90-day countdown.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="slide"><div class="two">
+  <div>
+    <div class="kicker"><span class="tag req">Required</span><span class="tag">Donor UI 4 · Donor management 5</span></div>
+    <h2>Donor registration &amp; profiles</h2>
+    <ul>
+      <li>Register / edit: name, phone, blood group, city, area, last donation date, availability.</li>
+      <li><b>One-tap availability toggle</b>, search, filters by group/city/availability, delete (admin).</li>
+      <li><b>Eligibility countdown</b> ring: "Can donate in 23 days" or "Eligible now".</li>
+      <li><b>Badges</b>: First Drop (1), Life Saver (5), Legend (10 donations).</li>
+    </ul>
+  </div>
+  <div class="media"><img loading="lazy" src="/gifs/07-donor-registration.gif" alt="Donor registration"></div>
+</div></section>
+
+<section class="slide"><div class="two flip">
+  <div class="media"><img loading="lazy" src="/gifs/04-live-critical-alert.gif" alt="Live alert"></div>
+  <div>
+    <div class="kicker"><span class="tag extra">Extra</span>Live updates</div>
+    <h2>Live critical alerts</h2>
+    <ul>
+      <li>The server pushes events with <b>Server-Sent Events</b>. No refresh needed.</li>
+      <li>A new <b>Critical</b> request shows a pulsing alert and plays a short tone on every open screen.</li>
+      <li>Dashboard numbers, lists and the emergency ticker update instantly. Donor responses notify the hospital.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="slide">
+  <div class="kicker"><span class="tag extra">Extra</span>Smart match score</div>
+  <h2>Ranking donors who<br><span class="red">can actually help</span></h2>
+  <div class="score">
+    <div><b>40</b>Compatibility<br><small>exact 40 · compatible 30</small></div>
+    <div><b>30</b>Distance<br><small>0 km = 30 → 50 km = 0</small></div>
+    <div><b>20</b>Rest since last donation<br><small>90 days = 10 → 180+ = 20</small></div>
+    <div><b>10</b>Urgency boost<br><small>Critical 10 · High 5</small></div>
+  </div>
+  <ul>
+    <li>Every donor card shows the score as an animated ring, with the reasons: <span class="mono">"Exact match · 3.2 km · last gave 7 months ago"</span>.</li>
+    <li>Distance uses the haversine formula on built-in city/area coordinates (no paid APIs).</li>
+    <li><b>One-tap contact</b>: WhatsApp with a pre-filled emergency message ("URGENT: 2 units of O+ needed at Mayo Hospital…") and Call.</li>
+  </ul>
+</section>
+
+<section class="slide"><div class="two">
+  <div>
+    <div class="kicker"><span class="tag extra">Extra</span>Triage board &amp; live map</div>
+    <h2>See everything at a glance</h2>
+    <ul>
+      <li><b>Triage board</b>: requests sit in Open / Donor Found / Fulfilled / Cancelled columns and slide to their new column when the status changes.</li>
+      <li><b>Live map</b> (Leaflet + OpenStreetMap): pulsing request pins, donor pins by blood group, dashed lines from a request to its matched donors. Open it at <a href="/map">/map</a>.</li>
+      <li><b>Live ticker</b> of open emergencies, like a hospital board.</li>
+    </ul>
+  </div>
+  <div class="media"><img loading="lazy" src="/gifs/06-triage-board.gif" alt="Triage board"></div>
+</div></section>
+
+<section class="slide"><div class="two flip">
+  <div style="display:flex;gap:2vw;align-items:center;justify-content:center">
+    <div class="media phone"><img loading="lazy" src="/gifs/08-mobile.gif" alt="Mobile"></div>
+  </div>
+  <div>
+    <div class="kicker"><span class="tag req">Required</span><span class="tag">Navigation / responsive / UX 7</span></div>
+    <h2>Responsive, clear UX</h2>
+    <ul>
+      <li>Sidebar on desktop, animated <b>bottom tab bar</b> on phones.</li>
+      <li>Page transitions, skeleton loaders, empty states, toasts for every action.</li>
+      <li><b>Dark / light theme</b>, alert sound toggle, keyboard-accessible controls, <b>reduced-motion</b> support.</li>
+      <li>Role switch: Admin, Hospital and Donor each see the right navigation and actions.</li>
+    </ul>
+    <div class="media" style="margin-top:2vh"><img loading="lazy" src="/gifs/09-light-theme-and-roles.gif" alt="Theme and roles"></div>
+  </div>
+</div></section>
+
+<section class="slide">
+  <div class="kicker">Architecture</div>
+  <h2>Tech stack</h2>
+  <div class="cards">
+    <div class="card"><h3>Frontend</h3><p>React 19 · Vite · Tailwind CSS 4 · Framer Motion · TanStack Query · React Router · Leaflet</p></div>
+    <div class="card"><h3>Backend</h3><p>Node.js 22 · Express 5 · REST API · Server-Sent Events · pure business-logic modules</p></div>
+    <div class="card"><h3>Database</h3><p>SQLite (built-in <span class="mono">node:sqlite</span>), stored on the VPS at <span class="mono">/var/lib/lifeline</span></p></div>
+    <div class="card"><h3>Hosting</h3><p>VPS · systemd service · Apache reverse proxy · Let's Encrypt HTTPS · <span class="mono">lifeline.koro.club</span></p></div>
+  </div>
+  <p class="mono" style="margin-top:3vh;font-size:14px;color:var(--mute)">Browser ⇄ Apache (HTTPS) ⇄ Express :3100 ⇄ SQLite · SSE stream /api/events</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">Quality</div>
+  <h2>134 tests &amp; CI/CD</h2>
+  <div class="cards">
+    <div class="card"><h3>Unit tests</h3><p>All 64 blood-group pairs, 90-day eligibility, badges, status transitions, validation, match score, distance, WhatsApp message.</p></div>
+    <div class="card"><h3>API tests</h3><p>Supertest on an in-memory DB: register, duplicates, search ranking, full request flow, stats, seeding.</p></div>
+    <div class="card"><h3>Component tests</h3><p>Testing Library: status stepper, compatibility web lines, form validation.</p></div>
+    <div class="card"><h3>Pipeline</h3><p>GitHub Actions: <b>test + coverage → build → rsync release → health check</b>. Auto-rollback if the new release fails.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Thank you</div>
+  <h1>Try it live<br><span class="red">lifeline.koro.club</span></h1>
+  <p style="margin-top:3vh">1. Switch to <b>Admin</b> and press <b>Load demo data</b>. 2. Open <b>Find Donors</b> and pick a blood group. 3. As <b>Hospital</b>, post a Critical request in another tab and watch the alert arrive live. 4. Open the request, log a donor's acceptance, then mark it Fulfilled.</p>
+  <p class="mono" style="margin-top:2vh;font-size:14px;color:var(--mute)">Documentation: docs/DOCUMENTATION.md in the repository</p>
+</section>
+
+</div>
+<div class="brand">LIFELINE</div>
+<div class="nav"><span id="count"></span><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button></div>
+<div class="bar" id="bar"></div>
+<script>
+  const G = ['O-','O+','A-','A+','B-','B+','AB-','AB+'];
+  const C = { 'O-':['O-'], 'O+':['O+','O-'], 'A-':['A-','O-'], 'A+':['A+','A-','O+','O-'], 'B-':['B-','O-'], 'B+':['B+','B-','O+','O-'], 'AB-':['AB-','A-','B-','O-'], 'AB+':G };
+  document.getElementById('compat').innerHTML = '<tr><th>patient ↓ donor →</th>' + G.map(g => `<th>${g}</th>`).join('') + '</tr>' +
+    G.map(r => `<tr><th>${r}</th>` + G.map(d => C[r].includes(d) ? '<td class="y">✓</td>' : '<td></td>').join('') + '</tr>').join('');
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = Math.min(slides.length - 1, Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('prev', k < i); });
+    document.getElementById('count').textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById('bar').style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+    if (e.key === 'f') document.documentElement.requestFullscreen?.();
+  });
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('prev').onclick = () => show(i - 1);
+  let x0 = null; document.addEventListener('touchstart', (e) => x0 = e.touches[0].clientX);
+  document.addEventListener('touchend', (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1)); x0 = null; });
+  show(i);
+</script>
+</body>
+</html>

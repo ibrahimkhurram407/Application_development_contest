@@ -200,7 +200,7 @@ export function createApp({ db = openDb(), staticDir } = {}) {
   app.use('/api', api);
 
   if (staticDir && fs.existsSync(staticDir)) {
-    app.use(express.static(staticDir, { maxAge: '1h', index: false }));
+    app.use(express.static(staticDir, { maxAge: '1h' }));
     app.get(/^(?!\/api).*/, (req, res) => res.sendFile(path.join(staticDir, 'index.html')));
   }
 
