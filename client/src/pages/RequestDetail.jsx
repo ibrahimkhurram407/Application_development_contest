@@ -90,6 +90,13 @@ export default function RequestDetail() {
       <div className="grid gap-6 xl:grid-cols-5">
         <div className="space-y-4 xl:col-span-3">
           <h2 className="font-bold">{active ? `Best matched donors (${r.matches.length})` : 'Matching closed'}</h2>
+          {!active && (
+            <Card className="text-sm text-mute">
+              {r.status === 'Fulfilled'
+                ? <>This request was fulfilled{r.accepted_count ? <> by <b className="text-ink">{r.responses.filter((x) => x.response === 'accepted').map((x) => x.name).join(', ')}</b></> : ''}. Donors who gave have their donation count and 90-day countdown updated automatically.</>
+                : 'This request was cancelled, so no more donors are being matched.'}
+            </Card>
+          )}
           {active && r.matches.length === 0 && <Empty title="No eligible compatible donors yet" body="We will alert you live when someone responds." />}
           <motion.div variants={stagger} initial="hidden" animate="show" className="grid gap-3 md:grid-cols-2">
             {r.matches.slice(0, 10).map((d) => (

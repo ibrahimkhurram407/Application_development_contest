@@ -124,7 +124,7 @@ export function createApp({ db = openDb(), staticDir } = {}) {
       VALUES (?,?,?,?,?,?,?,?,?,?)`).run(v.blood_group, v.units, v.hospital, v.city, v.area, v.lat, v.lng, v.urgency, v.contact, v.note);
     const request = summary(getRequest(r.lastInsertRowid));
     hub.emit('request', { action: 'created', request });
-    res.status(201).json({ ...request, matches: findMatches(request, { limit: 5 }) });
+    res.status(201).json({ ...request, matches: findMatches(request) });
   });
   api.patch('/requests/:id/status', (req, res) => {
     const r = must(getRequest(req.params.id), 'Request');
