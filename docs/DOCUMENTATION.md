@@ -38,7 +38,7 @@ Lifeline is a Smart Blood Donor & Emergency Management System. Hospitals post em
 | Admin statistics | 2 | ✅ Totals, by blood group, by status, by urgency, lives saved | `/api/stats` |
 
 ### Extras (beyond the brief)
-Accounts with sign-in / sign-up and role permissions · Live updates (SSE) with critical alert sound · Live map · Smart match score (0-100 with reasons) · One-tap WhatsApp / call · Eligibility countdown + badges + lives-saved · Demo seed button · Triage board · Network-pulse heartbeat · Compatibility web · Broadcast animation · Live emergency ticker · Dark/light theme · CI/CD with auto-rollback · 150 automated tests · Presentation page.
+Accounts with sign-in / sign-up and role permissions · Live updates (SSE) with critical alert sound · Live map · Smart match score (0-100 with reasons) · One-tap WhatsApp / call · Eligibility countdown + badges + lives-saved · Demo seed button · Triage board · Network-pulse heartbeat · Compatibility web · Broadcast animation · Live emergency ticker · Dark/light theme · CI/CD with auto-rollback · 151 automated tests · Presentation page.
 
 ---
 
@@ -180,7 +180,7 @@ Errors return `{error, fields}` with status 400 (validation), 401 (signed out), 
 
 ## 4. Testing
 
-`npm test` runs **150 tests** (Vitest):
+`npm test` runs **151 tests** (Vitest):
 
 | File | What it covers |
 |---|---|

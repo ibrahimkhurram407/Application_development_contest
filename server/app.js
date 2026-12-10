@@ -186,12 +186,13 @@ export function createApp({ db = openDb(), staticDir } = {}) {
     const r = db.prepare(`INSERT INTO requests (blood_group, units, hospital, city, area, lat, lng, urgency, contact, note, created_by)
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(v.blood_group, v.units, v.hospital, v.city, v.area, v.lat, v.lng, v.urgency, v.contact, v.note, req.user.id);
     const request = summary(getRequest(r.lastInsertRowid));
-    hub.emit('request', { action: 'created', request });
+    hub.emit('request', { action: 'created', request, actor: req.user.id });
     res.status(201).json({ ...request, matches: findMatches(request) });
   });
   api.patch('/requests/:id/status', (req, res) => {
     const r = must(getRequest(req.params.id), 'Request');
     if (!ownsRequest(req, r)) throw httpError(403, 'Only the hospital that posted this request (or an admin) can change its status');
+    if (r.status === req.body.status) return res.json(summary(r)); // already there: no-op, no notification
     assertTransition(r.status, req.body.status);
     db.prepare(`UPDATE requests SET status = ?, updated_at = datetime('now') WHERE id = ?`).run(req.body.status, r.id);
     if (req.body.status === 'Fulfilled') {
@@ -201,7 +202,7 @@ export function createApp({ db = openDb(), staticDir } = {}) {
         (SELECT donor_id FROM responses WHERE request_id = ? AND response = 'accepted')`).run(today, r.id);
     }
     const request = summary(getRequest(r.id));
-    hub.emit('request', { action: 'status', request });
+    hub.emit('request', { action: 'status', request, actor: req.user.id });
     res.json(request);
   });
   api.post('/requests/:id/responses', (req, res) => {
@@ -217,13 +218,18 @@ export function createApp({ db = openDb(), staticDir } = {}) {
     if (!(r.status === 'Open' || r.status === 'Donor Found')) throw httpError(400, `Request is ${r.status}; it no longer takes responses`);
     if (!donorsFor(r.blood_group).includes(donor.blood_group)) throw httpError(400, `${donor.blood_group} cannot donate to ${r.blood_group}`);
     if (response === 'accepted' && !isEligible(donor)) throw httpError(400, 'Donor is not currently eligible to donate');
+    const prev = db.prepare('SELECT response FROM responses WHERE request_id = ? AND donor_id = ?').get(r.id, donor.id);
+    if (prev?.response === response) {
+      // same answer again: nothing changes, no new notification
+      return res.status(200).json({ request: summary(r), responses: responsesFor(r.id), unchanged: true });
+    }
     db.prepare(`INSERT INTO responses (request_id, donor_id, response) VALUES (?,?,?)
       ON CONFLICT(request_id, donor_id) DO UPDATE SET response = excluded.response, created_at = datetime('now')`).run(r.id, donor.id, response);
     if (response === 'accepted' && r.status === 'Open') {
       db.prepare(`UPDATE requests SET status = 'Donor Found', updated_at = datetime('now') WHERE id = ?`).run(r.id);
     }
     const request = summary(getRequest(r.id));
-    hub.emit('response', { request, donor: { id: donor.id, name: donor.name, blood_group: donor.blood_group }, response });
+    hub.emit('response', { request, donor: { id: donor.id, name: donor.name, blood_group: donor.blood_group }, response, actor: req.user.id, statusChanged: request.status !== r.status });
     res.status(201).json({ request, responses: responsesFor(r.id) });
   });
 

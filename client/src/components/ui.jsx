@@ -185,3 +185,24 @@ export function useDebounced(v, ms = 300) {
   useEffect(() => { const t = setTimeout(() => setD(v), ms); return () => clearTimeout(t); }, [v, ms]);
   return d;
 }
+
+/** Compact status track for request cards: three segments that fill as the request progresses. */
+export function MiniStepper({ status }) {
+  const idx = { Open: 0, 'Donor Found': 1, Fulfilled: 2 }[status];
+  if (status === 'Cancelled') return <div className="num text-[10px] uppercase tracking-widest text-zinc-500">Cancelled</div>;
+  return (
+    <div className="space-y-1" aria-label={`Status: ${status}`}>
+      <div className="flex gap-1">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--line)]">
+            <motion.div initial={false} animate={{ width: i <= idx ? '100%' : '0%' }} transition={{ duration: 0.5, delay: i * 0.12 }}
+              className={`h-full ${idx === 2 ? 'bg-emerald-500' : 'bg-blood'}`} />
+          </div>
+        ))}
+      </div>
+      <div className="num flex justify-between text-[10px] uppercase tracking-wider text-mute">
+        {['Open', 'Donor found', 'Fulfilled'].map((l, i) => <span key={l} className={i === idx ? 'text-ink' : ''}>{l}</span>)}
+      </div>
+    </div>
+  );
+}

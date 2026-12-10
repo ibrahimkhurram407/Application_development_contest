@@ -107,6 +107,16 @@ describe('role permissions', () => {
     const ok = await d.post(`/api/requests/${r.id}/responses`).send({ response: 'accepted' }).expect(201);
     expect(ok.body.request.status).toBe('Donor Found');
   });
+  it('repeating the same reply changes nothing and is flagged unchanged', async () => {
+    const h = await login('services@lifeline.pk', 'hospital123');
+    const r = (await h.post('/api/requests').send({ ...bloodReq, blood_group: 'AB+' })).body;
+    const d = await login('donor@lifeline.pk', 'donor123');
+    await d.post(`/api/requests/${r.id}/responses`).send({ response: 'accepted' }).expect(201);
+    const again = await d.post(`/api/requests/${r.id}/responses`).send({ response: 'accepted' }).expect(200);
+    expect(again.body.unchanged).toBe(true);
+    const same = await h.patch(`/api/requests/${r.id}/status`).send({ status: 'Donor Found' }).expect(200);
+    expect(same.body.status).toBe('Donor Found');
+  });
   it('reseeding keeps staff accounts signed in', async () => {
     const a = await login('admin@lifeline.pk', 'admin123');
     await a.post('/api/admin/seed').expect(200);

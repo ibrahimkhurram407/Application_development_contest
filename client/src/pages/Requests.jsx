@@ -6,7 +6,7 @@ import { Siren, Plus, MapPin, Clock, Users, LayoutGrid, Columns3 } from 'lucide-
 import { LayoutGroup } from 'framer-motion';
 import { api, qs, timeAgo } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
-import { PageHeader, Button, UrgencyBadge, StatusPill, GroupChip, Skeleton, Empty, stagger, item } from '../components/ui.jsx';
+import { PageHeader, Button, UrgencyBadge, StatusPill, GroupChip, Skeleton, Empty, MiniStepper, stagger, item } from '../components/ui.jsx';
 
 const STATUSES = ['', 'Open', 'Donor Found', 'Fulfilled', 'Cancelled'];
 const URGENCIES = ['', 'Critical', 'High', 'Normal'];
@@ -35,6 +35,7 @@ function ReqCard({ r, compact }) {
                         <div className="text-sm text-mute">{r.units} unit{r.units > 1 ? 's' : ''} needed</div>
                       </div>
                     </div>
+                    <div className="mt-4"><MiniStepper status={r.status} /></div>
                     {!compact && r.note && <p className="mt-3 line-clamp-2 text-sm text-mute">{r.note}</p>}
                     <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">
                       <span className="flex items-center gap-1"><MapPin size={12} />{r.area}, {r.city}</span>

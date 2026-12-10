@@ -33,7 +33,13 @@ export default function RequestDetail() {
   });
   const respond = useMutation({
     mutationFn: ({ donorId: d, response }) => api(`/requests/${id}/responses`, { method: 'POST', body: { donorId: d, response } }),
-    onSuccess: (_, v) => { qc.invalidateQueries(); toast({ kind: v.response === 'accepted' ? 'success' : 'info', title: v.response === 'accepted' ? 'Response recorded: on the way!' : 'Response recorded' }); },
+    onSuccess: (data, v) => {
+      qc.invalidateQueries();
+      if (data.unchanged) return toast({ title: 'Already recorded', body: 'This reply was already saved, so nothing changed.' });
+      const moved = data.request.status !== q.data.status;
+      toast({ kind: v.response === 'accepted' ? 'success' : 'info', title: v.response === 'accepted' ? 'Marked as coming to donate' : 'Marked as not available',
+        body: moved ? `Request moved to ${data.request.status}` : v.response === 'accepted' ? 'The request already had a donor; this one is a backup.' : undefined });
+    },
     onError: onErr,
   });
 
@@ -43,6 +49,7 @@ export default function RequestDetail() {
   const me = r.matches.find((m) => m.id === donorId);
   const mine = ownsRequest(user, r);
   const myResponse = r.responses.find((x) => x.donor_id === donorId);
+  const replyOf = Object.fromEntries(r.responses.map((x) => [x.donor_id, x.response]));
 
   return (
     <div className="space-y-6">
@@ -66,7 +73,7 @@ export default function RequestDetail() {
         <div className="mt-6"><StatusStepper status={r.status} /></div>
         {mine && active && (
           <div className="mt-5 flex flex-wrap gap-2">
-            {r.status === 'Open' && <Button variant="ghost" onClick={() => status.mutate('Donor Found')}><HeartHandshake size={16} />Mark donor found</Button>}
+            {r.status === 'Open' && <Button variant="ghost" onClick={() => status.mutate('Donor Found')} title="Use this if a donor was found outside Lifeline"><HeartHandshake size={16} />Mark donor found</Button>}
             {r.status === 'Donor Found' && <Button variant="ghost" onClick={() => status.mutate('Open')}>Reopen search</Button>}
             <Button variant="success" onClick={() => status.mutate('Fulfilled')}><PartyPopper size={16} />Mark fulfilled</Button>
             <Button variant="danger" onClick={() => status.mutate('Cancelled')}><Ban size={16} />Cancel</Button>
@@ -85,8 +92,8 @@ export default function RequestDetail() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Button disabled={!me || respond.isPending} onClick={() => respond.mutate({ donorId, response: 'accepted' })}><CheckCircle2 size={16} />I can donate</Button>
-            <Button variant="ghost" disabled={!me || respond.isPending} onClick={() => respond.mutate({ donorId, response: 'declined' })}><XCircle size={16} />Can't make it</Button>
+            <Button disabled={!me || respond.isPending || myResponse?.response === 'accepted'} onClick={() => respond.mutate({ donorId, response: 'accepted' })}><CheckCircle2 size={16} />{myResponse?.response === 'accepted' ? "You're coming" : 'I can donate'}</Button>
+            <Button variant="ghost" disabled={!me || respond.isPending || myResponse?.response === 'declined'} onClick={() => respond.mutate({ donorId, response: 'declined' })}><XCircle size={16} />Can't make it</Button>
           </div>
         </Card>
       )}
@@ -106,9 +113,18 @@ export default function RequestDetail() {
             {r.matches.slice(0, 10).map((d) => (
               <DonorCard key={d.id} donor={d}>
                 {mine && (
-                  <div className="flex gap-2 text-xs">
-                    <button className="flex-1 rounded-lg border border-emerald-500/40 py-1.5 text-emerald-300 hover:bg-emerald-500/10" onClick={() => respond.mutate({ donorId: d.id, response: 'accepted' })}>Log: accepted</button>
-                    <button className="flex-1 rounded-lg border border-line py-1.5 text-mute hover:bg-panel" onClick={() => respond.mutate({ donorId: d.id, response: 'declined' })}>Log: declined</button>
+                  <div className="space-y-1.5 border-t border-line pt-2">
+                    <div className="text-[11px] text-mute">Called this donor? Record their answer:</div>
+                    <div className="flex gap-2 text-xs">
+                      <button disabled={replyOf[d.id] === 'accepted' || respond.isPending} onClick={() => respond.mutate({ donorId: d.id, response: 'accepted' })}
+                        className={`flex-1 rounded-lg border py-1.5 font-semibold transition ${replyOf[d.id] === 'accepted' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300' : 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10'}`}>
+                        {replyOf[d.id] === 'accepted' ? '✓ Coming to donate' : 'Coming'}
+                      </button>
+                      <button disabled={replyOf[d.id] === 'declined' || respond.isPending} onClick={() => respond.mutate({ donorId: d.id, response: 'declined' })}
+                        className={`flex-1 rounded-lg border py-1.5 font-semibold transition ${replyOf[d.id] === 'declined' ? 'border-zinc-400 bg-zinc-500/20 text-zinc-200' : 'border-line text-mute hover:bg-panel'}`}>
+                        {replyOf[d.id] === 'declined' ? '✕ Not available' : 'Not available'}
+                      </button>
+                    </div>
                   </div>
                 )}
               </DonorCard>

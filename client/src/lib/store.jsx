@@ -47,6 +47,8 @@ export function AppProvider({ children }) {
   const [sound, setSound] = useState(() => localStorage.getItem('sound') !== 'off');
   const soundRef = useRef(sound);
   soundRef.current = sound;
+  const meRef = useRef(null);
+  meRef.current = user?.id ?? null;
 
   useEffect(() => { localStorage.setItem('sound', sound ? 'on' : 'off'); }, [sound]);
   useEffect(() => {
@@ -69,8 +71,9 @@ export function AppProvider({ children }) {
     es.onopen = () => setLive(true);
     es.onerror = () => setLive(false);
     es.addEventListener('request', (e) => {
-      const { action, request: r } = JSON.parse(e.data);
+      const { action, request: r, actor } = JSON.parse(e.data);
       refresh();
+      if (actor && actor === meRef.current) return; // you did it: you already saw the result
       if (action === 'created') {
         const critical = r.urgency === 'Critical';
         if (critical && soundRef.current) beep();
@@ -80,8 +83,9 @@ export function AppProvider({ children }) {
       }
     });
     es.addEventListener('response', (e) => {
-      const { donor, response, request: r } = JSON.parse(e.data);
+      const { donor, response, request: r, actor } = JSON.parse(e.data);
       refresh();
+      if (actor && actor === meRef.current) return;
       if (response === 'accepted') toast({ kind: 'success', title: `${donor.name} (${donor.blood_group}) accepted`, body: `Request #${r.id} at ${r.hospital}`, link: `/requests/${r.id}` });
     });
     es.addEventListener('donor', refresh);
