@@ -34,7 +34,7 @@ Navigation: sticky top bar with logo, role switch, and links; collapses to a bot
 - **Backend:** Node.js 20 + Express (TypeScript-free JS to save effort). Pure business logic in `server/lib/` (compatibility, eligibility, status transitions, validation).
 - **Database:** SQLite via `better-sqlite3` (single file, zero setup). Seed script with ~30 donors and ~8 requests.
 - **Tests:** Vitest for both sides (logic unit tests, React component tests with Testing Library) + supertest for API.
-- **Hosting:** Vite builds static files that Express serves, so it is still one process: PM2 behind Nginx, HTTPS via Let's Encrypt.
+- **Hosting:** Vite builds static files that Express serves, so it is still one process: a systemd service (private Node 22) on port 3100 behind the VPS's existing Apache, HTTPS via Let's Encrypt.
 
 Why React over plain HTML/CSS: Framer Motion's layout and route animations are what make it look premium, and they would take far more hand-written code in vanilla JS. Cost is a build step, which CI handles.
 
@@ -91,8 +91,8 @@ POST            /api/admin/seed
 ## 9. CI/CD (GitHub Actions)
 Repo: a new private GitHub repo (e.g. `blood-donor-system`).
 1. **CI** on every push and PR: checkout → setup Node 20 → `npm ci` → lint → `npm test` (Vitest, coverage) → `npm run build`.
-2. **CD** on push to `main`, only after CI passes: SSH to the VPS with a **deploy SSH key** stored as a GitHub secret (not the password) → `git pull` → `npm ci --omit=dev` → `pm2 reload blood`. A `/api/health` check after reload fails the job if the app is down.
-3. One-time VPS setup (done once, after your go-ahead): install Node 20, PM2, Nginx site for the subdomain, certbot certificate, add the deploy key.
+2. **CD** on push to `main`, only after CI passes: build in Actions → rsync the release to `/opt/lifeline/releases/<sha>` over SSH with a **deploy key** stored as a GitHub secret (not the password) → `npm ci --omit=dev` → switch the `current` symlink → restart → `/api/health` check, with automatic rollback to the previous release if it fails.
+3. One-time VPS setup (`deploy/setup-vps.sh`): private Node 22 in /opt/lifeline/node, systemd unit, Apache virtual host for the subdomain, certbot certificate, deploy key.
 
 ## 10. Domain
 **Chosen: `lifeline.koro.club`** (A record set to the VPS IP by Hameed; I'll confirm it resolves from the VPS during setup).

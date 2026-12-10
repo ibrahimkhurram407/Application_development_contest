@@ -6,8 +6,8 @@ After=network.target
 Type=simple
 User=kali-user
 WorkingDirectory=/opt/lifeline/current
-Environment=NODE_ENV=production PORT=3000 DB_FILE=/var/lib/lifeline/lifeline.db
-ExecStart=/usr/bin/node --no-warnings server/index.js
+Environment=NODE_ENV=production PORT=3100 DB_FILE=/var/lib/lifeline/lifeline.db
+ExecStart=/opt/lifeline/node/bin/node --no-warnings server/index.js
 Restart=always
 RestartSec=3
 

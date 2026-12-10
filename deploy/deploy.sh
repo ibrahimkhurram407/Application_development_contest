@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the VPS (called by GitHub Actions): activates an uploaded release with automatic rollback.
 set -euo pipefail
+export PATH=/opt/lifeline/node/bin:$PATH
 SHA="$1"
 BASE=/opt/lifeline
 REL="$BASE/releases/$SHA"
@@ -12,7 +13,7 @@ ln -sfn "$REL" "$BASE/current"
 sudo systemctl restart lifeline
 
 for i in $(seq 1 10); do
-  if curl -fsS http://127.0.0.1:3000/api/health >/dev/null; then
+  if curl -fsS http://127.0.0.1:3100/api/health >/dev/null; then
     echo "Deployed ${SHA:0:7}"
     # keep the 5 newest releases
     ls -1dt "$BASE"/releases/*/ | tail -n +6 | xargs -r rm -rf

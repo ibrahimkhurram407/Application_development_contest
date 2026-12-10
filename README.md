@@ -36,7 +36,7 @@ No login is needed: use the **Admin / Hospital / Donor** role switch in the top 
 - Frontend: React 19, Vite, Tailwind CSS 4, Framer Motion, TanStack Query, React Router, Leaflet, Lucide icons
 - Backend: Node.js 22, Express 5, SQLite (built-in `node:sqlite`), Server-Sent Events
 - Tests: Vitest, Supertest, Testing Library (134 tests)
-- CI/CD: GitHub Actions → SSH deploy to VPS; systemd + Nginx + Let's Encrypt HTTPS
+- CI/CD: GitHub Actions (tests + build) → rsync release to VPS over SSH → atomic symlink switch with auto-rollback; systemd + Apache reverse proxy + Let's Encrypt HTTPS
 
 ## Run locally
 ```bash
