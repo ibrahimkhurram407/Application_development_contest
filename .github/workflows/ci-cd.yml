@@ -47,15 +47,27 @@ jobs:
       name: production
       url: https://lifeline.koro.club
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build release
+        run: npm ci && npm run build
       - name: Set up SSH key
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
-      - name: Pull, test, build and restart on the VPS
-        run: ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "bash /opt/lifeline/deploy/deploy.sh ${{ github.sha }}"
-      - name: Health check
+      - name: Upload release to the VPS
+        run: |
+          REL=/opt/lifeline/releases/${{ github.sha }}
+          ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "mkdir -p $REL"
+          rsync -az --delete --exclude node_modules --exclude .git --exclude coverage ./ ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:$REL/
+      - name: Activate release (install, switch, restart, health check, auto-rollback)
+        run: ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "bash /opt/lifeline/releases/${{ github.sha }}/deploy/deploy.sh ${{ github.sha }}"
+      - name: Public health check
         run: |
           for i in 1 2 3 4 5 6; do
             curl -fsS https://lifeline.koro.club/api/health && exit 0

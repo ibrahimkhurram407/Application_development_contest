@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
-# Called by GitHub Actions over SSH: deploy.sh <commit-sha>
+# Runs on the VPS (called by GitHub Actions): activates an uploaded release with automatic rollback.
 set -euo pipefail
-APP=/opt/lifeline
-SHA="${1:-origin/main}"
-cd "$APP"
-git fetch --quiet origin main
-PREV=$(git rev-parse HEAD)
-git reset --hard "$SHA"
-npm ci --no-audit --no-fund
-if ! npm test; then
-  echo "Tests failed on the server, rolling back to $PREV"
-  git reset --hard "$PREV"; npm ci --no-audit --no-fund; exit 1
-fi
-npm run build
+SHA="$1"
+BASE=/opt/lifeline
+REL="$BASE/releases/$SHA"
+PREV=$(readlink -f "$BASE/current" 2>/dev/null || true)
+
+cd "$REL"
+npm ci --omit=dev --no-audit --no-fund
+ln -sfn "$REL" "$BASE/current"
 sudo systemctl restart lifeline
-sleep 2
-curl -fsS http://127.0.0.1:3000/api/health && echo " deployed $(git rev-parse --short HEAD)"
+
+for i in $(seq 1 10); do
+  if curl -fsS http://127.0.0.1:3000/api/health >/dev/null; then
+    echo "Deployed ${SHA:0:7}"
+    # keep the 5 newest releases
+    ls -1dt "$BASE"/releases/*/ | tail -n +6 | xargs -r rm -rf
+    exit 0
+  fi
+  sleep 1
+done
+
+echo "Health check failed, rolling back to $PREV"
+if [ -n "$PREV" ]; then ln -sfn "$PREV" "$BASE/current"; sudo systemctl restart lifeline; fi
+exit 1
