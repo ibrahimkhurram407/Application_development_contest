@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { UserPlus, Search, Pencil, Trash2, X, Users, MapPin, Phone, Award } from 'lucide-react';
+import { UserPlus, Search, Pencil, Trash2, X, Users, MapPin, Phone, Award, Download } from 'lucide-react';
 import { api, qs, BLOOD_GROUPS } from '../lib/api.js';
 import { useApp, canEditDonor } from '../lib/store.jsx';
-import { PageHeader, Card, Field, Button, GroupChip, Toggle, EligibilityRing, Pill, Skeleton, Empty, stagger, item, useDebounced } from '../components/ui.jsx';
+import { PageHeader, Card, Field, Button, GroupChip, Toggle, EligibilityRing, Pill, Skeleton, Empty, stagger, item, useDebounced, DownloadLink } from '../components/ui.jsx';
 
 const EMPTY = { name: '', phone: '', blood_group: '', city: 'Lahore', area: '', last_donation_date: '', available: true };
 
@@ -66,6 +66,7 @@ export default function Donors() {
     <div>
       <PageHeader title="Donor network" subtitle="Register, update availability and see when each donor can give again.">
         {role === 'donor' && user.donor && <Button variant="ghost" onClick={() => setEditing(user.donor)}><Pencil size={16} />Edit my profile</Button>}
+        {role !== 'donor' && <DownloadLink href={`/api/export/donors.csv${qs({ ...filters, q })}`}><Download size={16} />Download CSV</DownloadLink>}
         {role !== 'donor' && <Button onClick={() => setEditing({})}><UserPlus size={16} />Register donor</Button>}
       </PageHeader>
       <Card className="mb-5 grid gap-3 p-4 sm:grid-cols-4">

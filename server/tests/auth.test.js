@@ -117,6 +117,23 @@ describe('role permissions', () => {
     const same = await h.patch(`/api/requests/${r.id}/status`).send({ status: 'Donor Found' }).expect(200);
     expect(same.body.status).toBe('Donor Found');
   });
+  it('CSV exports: admin gets everything, hospital only its own requests, donors are refused', async () => {
+    const a = await login('admin@lifeline.pk', 'admin123');
+    const donors = await a.get('/api/export/donors.csv').expect(200).expect('Content-Type', /text\/csv/);
+    expect(donors.headers['content-disposition']).toMatch(/attachment; filename="lifeline-donors-/);
+    const lines = donors.text.replace(/^\uFEFF/, '').trim().split('\r\n');
+    expect(lines[0]).toBe('ID,Name,Phone,Blood group,City,Area,Last donation,Donations,Available,Eligible now,Days until eligible,Registered at');
+    expect(lines).toHaveLength(41);
+    const all = (await a.get('/api/export/requests.csv')).text.trim().split('\r\n');
+    expect(all).toHaveLength(11);
+    const h = await login('services@lifeline.pk', 'hospital123');
+    const mine = (await h.get('/api/export/requests.csv')).text.trim().split('\r\n').slice(1);
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.every((l) => l.includes('Services Hospital'))).toBe(true);
+    await h.get('/api/export/responses.csv').expect(200);
+    const d = await login('donor@lifeline.pk', 'donor123');
+    await d.get('/api/export/donors.csv').expect(403);
+  });
   it('reseeding keeps staff accounts signed in', async () => {
     const a = await login('admin@lifeline.pk', 'admin123');
     await a.post('/api/admin/seed').expect(200);

@@ -33,6 +33,7 @@ Everyone signs in. **Admins** see everything, **hospitals** post and manage thei
 - **Smart match score 0-100**: compatibility 40 + distance 30 + rest since last donation 20 + urgency 10, with reasons shown on each card.
 - **One-tap contact**: WhatsApp with a pre-filled emergency message, and Call.
 - **Eligibility countdown & badges**: "Can donate in 23 days" ring, First Drop / Life Saver / Legend badges, lives-saved counter.
+- **CSV downloads** (admin & hospital): donors, requests and donor responses, using the current filters; opens cleanly in Excel.
 - **Demo seed button** (Admin): 40 donors and 10 requests in one click.
 - **Triage board** view: requests move between status columns with a layout animation.
 - **Network pulse**: dashboard heartbeat monitor that beats faster as critical emergencies rise.
@@ -42,7 +43,7 @@ Everyone signs in. **Admins** see everything, **hospitals** post and manage thei
 ## Tech stack
 - Frontend: React 19, Vite, Tailwind CSS 4, Framer Motion, TanStack Query, React Router, Leaflet, Lucide icons
 - Backend: Node.js 22, Express 5, SQLite (built-in `node:sqlite`), Server-Sent Events
-- Tests: Vitest, Supertest, Testing Library (152 tests)
+- Tests: Vitest, Supertest, Testing Library (156 tests)
 - CI/CD: GitHub Actions (tests + build) → rsync release to VPS over SSH → atomic symlink switch with auto-rollback; systemd + Apache reverse proxy + Let's Encrypt HTTPS
 
 ## Run locally

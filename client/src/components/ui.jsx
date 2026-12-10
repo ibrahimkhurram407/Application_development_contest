@@ -206,3 +206,11 @@ export function MiniStepper({ status }) {
     </div>
   );
 }
+
+/** Download link styled like a ghost button (cookie session authorises the file). */
+export function DownloadLink({ href, children }) {
+  return (
+    <motion.a href={href} download whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }}
+      className="glass inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-ink hover:border-blood/50">{children}</motion.a>
+  );
+}

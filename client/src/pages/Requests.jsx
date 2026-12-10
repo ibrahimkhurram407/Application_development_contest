@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { Siren, Plus, MapPin, Clock, Users, LayoutGrid, Columns3 } from 'lucide-react';
+import { Siren, Plus, MapPin, Clock, Users, LayoutGrid, Columns3, Download } from 'lucide-react';
 import { LayoutGroup } from 'framer-motion';
 import { api, qs, timeAgo } from '../lib/api.js';
 import { useApp } from '../lib/store.jsx';
-import { PageHeader, Button, UrgencyBadge, StatusPill, GroupChip, Skeleton, Empty, MiniStepper, stagger, item } from '../components/ui.jsx';
+import { PageHeader, Button, UrgencyBadge, StatusPill, GroupChip, Skeleton, Empty, MiniStepper, stagger, item, DownloadLink } from '../components/ui.jsx';
 
 const STATUSES = ['', 'Open', 'Donor Found', 'Fulfilled', 'Cancelled'];
 const URGENCIES = ['', 'Critical', 'High', 'Normal'];
@@ -79,6 +79,8 @@ export default function Requests() {
   return (
     <div>
       <PageHeader title="Emergency requests" subtitle="Sorted by status, then Critical → High → Normal, newest first.">
+        {role !== 'donor' && <DownloadLink href={`/api/export/requests.csv${qs({ status, urgency })}`}><Download size={16} />Requests CSV</DownloadLink>}
+        {role !== 'donor' && <DownloadLink href="/api/export/responses.csv"><Download size={16} />Responses CSV</DownloadLink>}
         {role !== 'donor' && <Link to="/requests/new"><Button><Plus size={16} />New request</Button></Link>}
       </PageHeader>
       <div className="mb-5 flex flex-wrap gap-3"><Seg id="st" options={STATUSES} value={status} onChange={setStatus} /><Seg id="ur" options={URGENCIES} value={urgency} onChange={setUrgency} />

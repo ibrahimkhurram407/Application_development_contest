@@ -38,7 +38,7 @@ Lifeline is a Smart Blood Donor & Emergency Management System. Hospitals post em
 | Admin statistics | 2 | ✅ Totals, by blood group, by status, by urgency, lives saved | `/api/stats` |
 
 ### Extras (beyond the brief)
-Accounts with sign-in / sign-up and role permissions · Live updates (SSE) with critical alert sound · Live map · Smart match score (0-100 with reasons) · One-tap WhatsApp / call · Eligibility countdown + badges + lives-saved · Demo seed button · Triage board · Network-pulse heartbeat · Compatibility web · Broadcast animation · Live emergency ticker · Dark/light theme · CI/CD with auto-rollback · 152 automated tests · Presentation page.
+Accounts with sign-in / sign-up and role permissions · CSV downloads for admins and hospitals · Live updates (SSE) with critical alert sound · Live map · Smart match score (0-100 with reasons) · One-tap WhatsApp / call · Eligibility countdown + badges + lives-saved · Demo seed button · Triage board · Network-pulse heartbeat · Compatibility web · Broadcast animation · Live emergency ticker · Dark/light theme · CI/CD with auto-rollback · 156 automated tests · Presentation page.
 
 ---
 
@@ -131,6 +131,7 @@ Live Map page: open requests as pulsing red pins (bigger when Critical), ready d
 | Change a request's status / log donor responses | ✅ | ✅ own requests only | ❌ |
 | Respond to a request | — | — | ✅ for themselves only |
 | Register / edit donors | ✅ | ✅ | ✅ own profile only |
+| Download CSV (donors, requests, responses) | ✅ everything | ✅ all donors, own requests & responses | ❌ |
 | Delete donors, load demo data | ✅ | ❌ | ❌ |
 
 ---
@@ -173,6 +174,7 @@ Browser (React SPA) ──HTTPS──> Apache (lifeline.koro.club) ──> Expre
 | POST | /api/auth/login, /api/auth/logout | Sign in / out (session cookie) |
 | POST | /api/auth/register/donor, /api/auth/register/hospital | Sign up |
 | GET | /api/auth/me | Current user (and donor profile) |
+| GET | /api/export/donors.csv, requests.csv, responses.csv | CSV downloads (admin, hospital), honour the page filters |
 
 Errors return `{error, fields}` with status 400 (validation), 401 (signed out), 403 (role not allowed), 404 or 409 (duplicate phone/email).
 
@@ -180,7 +182,7 @@ Errors return `{error, fields}` with status 400 (validation), 401 (signed out), 
 
 ## 4. Testing
 
-`npm test` runs **152 tests** (Vitest):
+`npm test` runs **156 tests** (Vitest):
 
 | File | What it covers |
 |---|---|

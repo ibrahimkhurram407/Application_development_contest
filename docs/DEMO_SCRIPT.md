@@ -37,7 +37,8 @@ Point at, in order:
 2. Fill in: blood group **O-**, your name, phone **03001234567**, city **Lahore**, area **Gulberg**. Press **Register as donor**.
 3. Show the new card with its **Eligible now** ring. Click its **Available** toggle off and on again.
 4. Point at a card with a countdown ring (for example **30d**): "this donor gave blood recently, so they're hidden from search until the countdown ends."
-5. Use the filters (blood group, city, availability) and the search box. "Admins can also delete donors."
+5. Use the filters (blood group, city, availability) and the search box (name, phone, area). "Admins can also delete donors."
+6. Click **Download CSV**: the filtered donor list downloads and opens in Excel. (Requests page has **Requests CSV** and **Responses CSV**; hospitals only get their own requests.)
 
 ## 4. Search with blood compatibility (1.5 min) · *Search UI 5, Search + compatibility 7, the biggest marks* · window A
 1. Click **Find Donors**, then **A+**: "A+ patients can receive from A+, A-, O+ and O-." Lines are drawn from those groups.
@@ -71,7 +72,7 @@ Point at, in order:
 
 ## 8. Finish (1 min)
 1. Click the **sun/moon** button for the light theme. Optionally shrink the window, or open the site on your phone to show the bottom tab bar.
-2. Say: "There are **152 automated tests**, including all 64 blood-group combinations and the login permissions. GitHub Actions runs them, builds the app and deploys it to our VPS on every push. If the new version fails its health check, it rolls back automatically. It's live on HTTPS at lifeline.koro.club, with the database on the server."
+2. Say: "There are **156 automated tests**, including all 64 blood-group combinations and the login permissions. GitHub Actions runs them, builds the app and deploys it to our VPS on every push. If the new version fails its health check, it rolls back automatically. It's live on HTTPS at lifeline.koro.club, with the database on the server."
 3. Open https://lifeline.koro.club/presentation/ if the judge wants the slide summary (use the arrow keys).
 
 ---

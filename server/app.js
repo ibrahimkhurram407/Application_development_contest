@@ -9,6 +9,7 @@ import { assertTransition, httpError } from './lib/status.js';
 import { validateDonor, validateRequest } from './lib/validation.js';
 import { matchScore, whatsappLink } from './lib/matchScore.js';
 import { locate, CITIES, LOCATIONS } from './lib/geo.js';
+import { toCsv } from './lib/csv.js';
 import { seed, DEMO_ACCOUNTS } from './seed.js';
 import { sessionStore, authenticate, requireUser, requireRole, verifyPassword, validateCredentials, createUser, publicUser, sessionCookie } from './auth.js';
 
@@ -108,16 +109,17 @@ export function createApp({ db = openDb(), staticDir } = {}) {
   const ownsRequest = (req, r) => req.user.role === 'admin' || (req.user.role === 'hospital' && (r.created_by === req.user.id || r.hospital === req.user.hospital));
 
   // ---- Donors
-  api.get('/donors', (req, res) => {
-    const { bloodGroup, city, available, q } = req.query;
+  function listDonors(query) {
+    const { bloodGroup, city, available, q } = query;
     const where = []; const args = [];
     if (bloodGroup) { where.push('blood_group = ?'); args.push(bloodGroup); }
     if (city) { where.push('city = ?'); args.push(city); }
     if (available !== undefined) { where.push('available = ?'); args.push(available === 'true' ? 1 : 0); }
     if (q) { where.push('(name LIKE ? OR phone LIKE ? OR area LIKE ? OR city LIKE ? OR blood_group = ?)'); args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, q.trim().toUpperCase()); }
     const rows = db.prepare(`SELECT * FROM donors ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY created_at DESC, id DESC`).all(...args);
-    res.json(rows.map(decorateDonor));
-  });
+    return rows.map(decorateDonor);
+  }
+  api.get('/donors', (req, res) => res.json(listDonors(req.query)));
   api.get('/donors/:id', (req, res) => res.json(decorateDonor(must(getDonor(req.params.id), 'Donor'))));
   api.post('/donors', requireRole('admin', 'hospital'), (req, res) => {
     const v = withCoords(validateDonor(req.body));
@@ -164,8 +166,8 @@ export function createApp({ db = openDb(), staticDir } = {}) {
     return { ...r, accepted_count: counts.a || 0, declined_count: counts.d || 0 };
   };
 
-  api.get('/requests', (req, res) => {
-    const { status, urgency, bloodGroup, city } = req.query;
+  function listRequests(query) {
+    const { status, urgency, bloodGroup, city } = query;
     const where = []; const args = [];
     if (status) { where.push('status = ?'); args.push(status); }
     if (urgency) { where.push('urgency = ?'); args.push(urgency); }
@@ -173,7 +175,39 @@ export function createApp({ db = openDb(), staticDir } = {}) {
     if (city) { where.push('city = ?'); args.push(city); }
     const rows = db.prepare(`SELECT * FROM requests ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
       ORDER BY CASE status WHEN 'Open' THEN 0 WHEN 'Donor Found' THEN 1 ELSE 2 END, ${URGENCY_ORDER}, created_at DESC, id DESC`).all(...args);
-    res.json(rows.map(summary));
+    return rows.map(summary);
+  }
+  api.get('/requests', (req, res) => res.json(listRequests(req.query)));
+
+  // ---- CSV exports (admin: everything; hospital: all donors, its own requests and their responses)
+  const sendCsv = (res, name, columns, rows) => {
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="lifeline-${name}-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.send('\uFEFF' + toCsv(columns, rows)); // BOM so Excel reads UTF-8
+  };
+  const myRequests = (req, rows) => (req.user.role === 'admin' ? rows : rows.filter((r) => ownsRequest(req, r)));
+  api.get('/export/donors.csv', requireRole('admin', 'hospital'), (req, res) => {
+    sendCsv(res, 'donors', [
+      ['id', 'ID'], ['name', 'Name'], ['phone', 'Phone'], ['blood_group', 'Blood group'], ['city', 'City'], ['area', 'Area'],
+      ['last_donation_date', 'Last donation'], ['donation_count', 'Donations'], [(d) => (d.available ? 'Yes' : 'No'), 'Available'],
+      [(d) => (d.eligible ? 'Yes' : 'No'), 'Eligible now'], ['days_until_eligible', 'Days until eligible'], ['created_at', 'Registered at'],
+    ], listDonors(req.query));
+  });
+  api.get('/export/requests.csv', requireRole('admin', 'hospital'), (req, res) => {
+    sendCsv(res, 'requests', [
+      ['id', 'ID'], ['blood_group', 'Blood group'], ['units', 'Units'], ['hospital', 'Hospital'], ['city', 'City'], ['area', 'Area'],
+      ['urgency', 'Urgency'], ['status', 'Status'], ['contact', 'Contact'], ['note', 'Note'], ['accepted_count', 'Donors coming'],
+      ['declined_count', 'Donors declined'], ['created_at', 'Created at'], ['updated_at', 'Updated at'],
+    ], myRequests(req, listRequests(req.query)));
+  });
+  api.get('/export/responses.csv', requireRole('admin', 'hospital'), (req, res) => {
+    const ids = new Set(myRequests(req, listRequests({})).map((r) => r.id));
+    const rows = db.prepare(`SELECT x.request_id, q.hospital, q.blood_group AS needed, d.name, d.phone, d.blood_group, x.response, x.created_at
+      FROM responses x JOIN requests q ON q.id = x.request_id JOIN donors d ON d.id = x.donor_id ORDER BY x.created_at DESC`).all().filter((r) => ids.has(r.request_id));
+    sendCsv(res, 'responses', [
+      ['request_id', 'Request ID'], ['hospital', 'Hospital'], ['needed', 'Blood needed'], ['name', 'Donor'], ['phone', 'Donor phone'],
+      ['blood_group', 'Donor blood group'], ['response', 'Response'], ['created_at', 'Responded at'],
+    ], rows);
   });
   api.get('/requests/:id', (req, res) => {
     const r = must(getRequest(req.params.id), 'Request');
